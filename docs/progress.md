@@ -19,4 +19,19 @@ Bağlayıcı haritasında `qio_opi` kullanıldı. SDK ayarlarında QIO Flash ve 
 
 Karta yazılım yüklenmedi. [Yedi fiziksel doğrulama](hardware.md) bekliyor. GPIO atanmadı. Phase 1 başlatılmadı.
 
-Önerilen commit mesajı — `chore: initialize ESP32-S3 and native PlatformIO environments`
+Commit — `c0fb7f2`
+
+## 23 Aralık 2026 · Phase 1
+
+Altı ruh hali, sınırlandırılmış seviyeler ve karaktere özgü etkileşim sayacı eklendi. Başlangıç değerleri ve [durum geçişleri](architecture.md) ilk tasarım kararlarıdır.
+
+| Denetim | Beklenen | Gerçekleşen |
+| --- | --- | --- |
+| Windows PlatformIO native | 7 Unity testi | Derlendi. Windows yeni programı WinError 4551 ile engelledi. |
+| Ubuntu WSL, C++11 ve Unity | 6 karakter testi ve önceki sayaç testi | 7 geçti, 0 başarısız, 0 atlandı |
+| Python yapılandırması | Bellek profili ve Flash düzeni korunur | 2 geçti |
+| ESP32-S3 | Pet.cpp hedefte derlenir ve imaj üretilir | Başarılı. Arduino giriş kodu modeli henüz çağırmıyor. |
+
+`test/test_native/test_main.cpp` başlangıcı, sayı sınırlarını, eşikleri, çakışan ruh hallerini, normale dönüşü ve bağımsız sayaçları sınar. WSL komutu [README](../README.md) içinde. Windows güvenlik ayarları değiştirilmedi. Fiziksel test yapılmadı.
+
+Önerilen commit mesajı — `feat: add pet core with bounded levels and mood transitions`

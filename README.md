@@ -1,6 +1,18 @@
 # AI-Pocket-Pet
 
-ESP32-S3 tabanlı dijital evcil hayvan için Phase 0 geliştirme ortamı. Bu sürümde yalnızca derleme ve test altyapısı bulunur.
+ESP32-S3 tabanlı dijital evcil hayvan için Phase 1 çekirdeği. `Pet` modeli mutluluk, enerji ve sevgiyi 0–100 aralığında tutar. Altı ruh hali bilgisayarda sınanabilir. Kart üzerindeki uygulama henüz çevre birimlerini veya modeli çalıştırmaz.
+
+```cpp
+// Starting at 60 happiness and 80 energy.
+#include "core/Pet.hpp"
+
+void example() {
+    Pet pet;
+    pet.adjustHappiness(15);  // HAPPY
+    pet.adjustEnergy(-60);    // SLEEPY
+    pet.adjustEnergy(1);      // HAPPY
+}
+```
 
 ## Windows ve VS Code
 
@@ -23,6 +35,15 @@ python -m venv .venv
 ```
 
 İlk komut bellek yapılandırmasını sınar. İkincisi bilgisayarda Unity testini çalıştırır. Son komut yalnızca ürün yazılımını derler. Fiziksel bağlantı gerekmez. Windows çalıştırma kısıtlaması varsa yerel derlemeyi ayrı sınamak için `.\.venv\Scripts\pio.exe test -e native --without-testing` kullan. Bu komut testin geçtiğini göstermez.
+
+## Ubuntu WSL ile yerel test
+
+Windows uygulama denetimi yeni test programını engellerse aynı kaynakları Ubuntu üzerinde derleyebilirsin. Ubuntu WSL içinde GCC ve G++ gerekir. İlk komut Unity kaynaklarını PlatformIO ile hazırlar. İkinci komut Linux test programını oluşturup çalıştırır.
+
+```powershell
+.\.venv\Scripts\pio.exe test -e native --without-testing
+wsl.exe -d Ubuntu --exec bash -c 'set -e; unity=.pio/libdeps/native/Unity/src; mkdir -p .pio/build/linux; gcc -c $unity/unity.c -o .pio/build/linux/unity.o; g++ -std=c++11 -Wall -Wextra -Werror -Iinclude -I$unity src/core/Pet.cpp test/test_native/test_main.cpp .pio/build/linux/unity.o -o .pio/build/linux/pet_tests; .pio/build/linux/pet_tests'
+```
 
 ## Belgeler
 

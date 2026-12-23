@@ -7,6 +7,25 @@
 - `native` ortamı Arduino giriş dosyasını dışarıda bırakır. `test/test_native/test_main.cpp` içindeki `main()` Unity'yi başlatır. Unity her test için `setUp()`, test işlevi ve `tearDown()` çağrılarını sırayla yapar. Çıkış kodu sonucu PlatformIO'ya iletir.
 - `test/check_config.py` INI dosyasından bölüm tablosunun yolunu okur. Bellek profilini ve CSV'deki adres aralıklarını sınar. Arduino veya Unity gerektirmez.
 
+## Phase 1 · Karakter durumu
+
+`include/core/Mood.hpp` altı ruh halini bir baytlık `enum class` olarak tanımlar. `include/core/Pet.hpp` her karakterin kendi seviyelerini, etkileşim sayısını ve şaşkınlık bilgisini tutar. İlk sürümde ad sabit olarak Mimo, mutluluk 60, enerji 80, sevgi 30 ve sayaç 0 seçildi. Başlangıç hali `IDLE`.
+
+`src/core/Pet.cpp` içindeki `adjustHappiness()`, `adjustEnergy()` ve `adjustAffection()` işaretli değişimi `adjustedLevel()` işlevine iletir. İşlev toplamadan önce kalan aralığı kontrol eder. Böylece büyük artışlar 100'de, azalışlar 0'da durur. `recordInteraction()` yalnızca açıkça çağrıldığında sayacı artırır ve 32 bit üst sınırında durur.
+
+`mood()` her okunduğunda aşağıdaki ilk uygun satırı seçer. Ayrı bir ruh hali kopyası tutulmadığı için seviye değişikliğinden sonra eski bir durum okunamaz.
+
+| Öncelik | Koşul | Sonuç |
+| --- | --- | --- |
+| 1 | Enerji ≤ 20 | SLEEPY |
+| 2 | `setSurprised(true)` etkin | SURPRISED |
+| 3 | Mutluluk ≤ 30 | SAD |
+| 4 | Sevgi ≥ 80 | AFFECTION |
+| 5 | Mutluluk ≥ 75 | HAPPY |
+| 6 | Diğer durumlar | IDLE |
+
+Örneğin enerji 20 iken şaşkınlık gizlenir. Enerji 21 olunca hâlâ etkinse yeniden görünür. `setSurprised(false)` çağrısı şaşkınlığı sona erdirir. Otomatik süre yönetimi ve olay işleme Phase 2 kapsamındadır.
+
 ## Hedef profili
 
 [PlatformIO kart profili](https://github.com/platformio/platform-espressif32/blob/v6.12.0/boards/esp32-s3-devkitc-1.json) varsayılan olarak 8 MB Flash ve PSRAM'siz N8 içindir. Aynı S3 işlemcisinin araç zincirini kullanmak için bu profili temel aldık. Derleme çıktısında profil adı N8 olarak kalabilir.
