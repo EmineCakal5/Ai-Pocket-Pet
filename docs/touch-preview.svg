@@ -1,6 +1,6 @@
-<!-- Mimo touch preview sampled from PersonalityEngine every 50 ms. -->
+<!-- Emoş touch preview sampled from PersonalityEngine every 50 ms. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img">
-<title>Mimo dokununca gülümsüyor, kalpler yükseliyor ve gözleri açılıyor.</title>
+<title>Emoş dokununca gülümsüyor, kalpler yükseliyor ve gözleri açılıyor.</title>
 <defs>
   <radialGradient id="bg"><stop stop-color="#233951"/><stop offset="1" stop-color="#101827"/></radialGradient>
   <path id="heart" d="M0 10 C-26 -7 -8 -18 0 -8 C8 -18 26 -7 0 10" fill="#ff799d"/>

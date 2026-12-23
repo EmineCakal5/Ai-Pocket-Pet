@@ -9,7 +9,7 @@
 
 ## Phase 1 · Karakter durumu
 
-`include/core/Mood.hpp` altı ruh halini bir baytlık `enum class` olarak tanımlar. `include/core/Pet.hpp` her karakterin kendi seviyelerini, etkileşim sayısını ve şaşkınlık bilgisini tutar. İlk sürümde ad sabit olarak Mimo, mutluluk 60, enerji 80, sevgi 30 ve sayaç 0 seçildi. Başlangıç hali `IDLE`.
+`include/core/Mood.hpp` altı ruh halini bir baytlık `enum class` olarak tanımlar. `include/core/Pet.hpp` her karakterin kendi seviyelerini, etkileşim sayısını ve şaşkınlık bilgisini tutar. İlk sürümde ad sabit olarak Emoş, mutluluk 60, enerji 80, sevgi 30 ve sayaç 0 seçildi. Başlangıç hali `IDLE`.
 
 `src/core/Pet.cpp` içindeki `adjustHappiness()`, `adjustEnergy()` ve `adjustAffection()` işaretli değişimi `adjustedLevel()` işlevine iletir. İşlev toplamadan önce kalan aralığı kontrol eder. Böylece büyük artışlar 100'de, azalışlar 0'da durur. `recordInteraction()` yalnızca açıkça çağrıldığında sayacı artırır ve 32 bit üst sınırında durur.
 
@@ -54,7 +54,7 @@ SLEEPY ve SURPRISED dokunma efektini gizlerken zaman ilerlemeye devam eder. Anim
 
 ## Phase 3 · Terminal simülatörü
 
-`simulator/run.sh` ortak çekirdeği ve motorları `simulator/main.cpp` ile derler. Çıktı `.pio/build/simulator/mimo` olur. Simülatörün giriş noktası `src/` dışında kaldığından Arduino ve Unity giriş noktalarıyla çakışmaz.
+`simulator/run.sh` ortak çekirdeği ve motorları `simulator/main.cpp` ile derler. Çıktı `.pio/build/simulator/emoş` olur. Simülatörün giriş noktası `src/` dışında kaldığından Arduino ve Unity giriş noktalarıyla çakışmaz.
 
 Bir oturum bir `Pet` ve ona bağlı bir `PersonalityEngine` kullanır. `command()` geçerli girdiyi `send()` üzerinden zaman damgalı olaya çevirir. `advance()` sanal zamanı ilerletip `update()` çağırır. `status()` hem `pet_.mood()` hem de `engine_.touchFrame()` değerlerini okur. Dokunma ödülleri ve ruh hali öncelikleri motorun sorumluluğundadır.
 

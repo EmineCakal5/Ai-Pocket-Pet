@@ -1,9 +1,9 @@
 <!doctype html>
-<!-- Offline playback of Mimo's C++ face geometry. -->
+<!-- Offline playback of Emoş's C++ face geometry. -->
 <html lang="tr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mimo · Yüz animasyonları</title>
+<title>Emoş · Yüz animasyonları</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#192f39;background:#f5f3ed;font:16px system-ui,sans-serif}
@@ -28,9 +28,9 @@ footer{flex-wrap:wrap}
 @media(max-width:660px){main{padding:20px}section{flex-direction:column;margin:28px 0;gap:24px}canvas{width:min(64vw,280px)}article{width:100%}p{min-height:0;margin-bottom:12px}.controls{gap:8px}button{padding:9px}#play{min-width:82px}}
 </style>
 <main>
-<header><span>AI Pocket Pet &nbsp; / &nbsp; Mimo</span><small>240 × 240</small></header>
+<header><span>AI Pocket Pet &nbsp; / &nbsp; Emoş</span><small>240 × 240</small></header>
 <section>
-<canvas width="720" height="720" aria-label="Mimo'nun hareketli yüzü"></canvas>
+<canvas width="720" height="720" aria-label="Emoş'un hareketli yüzü"></canvas>
 <article>
 <small id="tag"></small><h1></h1><p></p>
 <nav aria-label="İfadeler"></nav>
@@ -46,13 +46,13 @@ footer{flex-wrap:wrap}
 <script src="face-frames.js"></script>
 <script>
 const scenes = [
-  ['IDLE','Sakin','Mimo çevresini izliyor. Arada bir gözlerini kırpıyor.'],
+  ['IDLE','Sakin','Emoş çevresini izliyor. Arada bir gözlerini kırpıyor.'],
   ['HAPPY','Mutlu','Gözleri hafifçe kısılıyor ve gülümsemesi genişliyor.'],
   ['SAD','Üzgün','Gözleri eğiliyor, ağzının iki ucu aşağı iniyor.'],
   ['SLEEPY','Uykulu','Gözlerini kapatıyor ve küçük bir esneme yapıyor.'],
   ['SURPRISED','Şaşkın','Gözleri büyüyor ve ağzı yuvarlaklaşıyor.'],
   ['AFFECTION','Sevgi dolu','Yanakları pembeleşiyor ve küçük kalpler beliriyor.'],
-  ['TOUCH','Uzun dokunuş','Mimo dokunmayla gözlerini kapatıyor. Bırakınca yavaşça açıyor.']
+  ['TOUCH','Uzun dokunuş','Emoş dokunmayla gözlerini kapatıyor. Bırakınca yavaşça açıyor.']
 ];
 const select = q => document.querySelector(q);
 const c = select('canvas').getContext('2d');

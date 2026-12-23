@@ -5,7 +5,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROGRAM = ROOT / ".pio/build/simulator/mimo"
+PROGRAM = ROOT / ".pio/build/simulator/emoş"
 
 
 def session(*commands):
@@ -68,7 +68,7 @@ class SimulatorTest(unittest.TestCase):
         for cmd, frame in zip(invalid, frames[1:-2]):
             with self.subTest(command=cmd):
                 self.assertIn("Hata", frame)
-        self.assertEqual(frames[0].split("Mimo | ")[-1], frames[-2].split("Mimo | ")[-1])
+        self.assertEqual(frames[0].split("Emoş | ")[-1], frames[-2].split("Emoş | ")[-1])
         self.assertEqual("", frames[-1])
 
     def test_rejected_commands_preserve_pending_touch(self):

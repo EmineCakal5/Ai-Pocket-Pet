@@ -134,7 +134,7 @@ private:
 
 int main() {
     Simulator simulator;
-    std::cout << "AI-Pocket-Pet | Mimo\n";
+    std::cout << "AI-Pocket-Pet | Emoş\n";
     help();
     simulator.status();
     std::string line;

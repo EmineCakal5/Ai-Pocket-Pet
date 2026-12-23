@@ -5,7 +5,7 @@
 
 class Pet {
 public:
-    const char* name() const { return "Mimo"; }
+    const char* name() const { return "Emoş"; }
     std::uint8_t happiness() const { return happiness_; }
     std::uint8_t energy() const { return energy_; }
     std::uint8_t affection() const { return affection_; }

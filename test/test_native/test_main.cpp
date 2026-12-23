@@ -22,7 +22,7 @@ void test_millisecond_counter_wraps_at_32_bits() {
 
 void test_initial_state() {
     const Pet pet;
-    TEST_ASSERT_EQUAL_STRING("Mimo", pet.name());
+    TEST_ASSERT_EQUAL_STRING("Emoş", pet.name());
     TEST_ASSERT_EQUAL_UINT8(60, pet.happiness());
     TEST_ASSERT_EQUAL_UINT8(80, pet.energy());
     TEST_ASSERT_EQUAL_UINT8(30, pet.affection());
