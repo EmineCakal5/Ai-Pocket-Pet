@@ -291,6 +291,120 @@ void test_higher_priority_moods_hide_touch_without_pausing_it() {
     TEST_ASSERT_EQUAL_FLOAT(0, engine.touchFrame().smile);
 }
 
+void test_touch_timer_with_large_update_after_partial_hold() {
+    Pet pet;
+    PersonalityEngine engine(pet);
+    engine.handle({EventType::TOUCH_START, 0});
+    engine.update(500);
+    engine.update(499);  // UINT32_MAX milliseconds after the previous update.
+    TEST_ASSERT_EQUAL_UINT32(1, pet.interactionCount());
+    engine.handle({EventType::TOUCH_END, 499});
+    TEST_ASSERT_EQUAL_UINT8(45, pet.affection());
+    TEST_ASSERT_EQUAL_UINT32(1, pet.interactionCount());
+}
+
+void test_sound_timer_with_large_update_after_partial_reaction() {
+    Pet pet;
+    PersonalityEngine engine(pet);
+    engine.handle({EventType::FACE_DETECTED, 0});
+    engine.handle({EventType::SOUND_DETECTED, 0});
+    engine.update(500);
+    engine.update(499);  // One full clock wrap minus one millisecond.
+    TEST_ASSERT_TRUE(pet.mood() == Mood::HAPPY);
+}
+
+void test_energy_threshold_and_independent_battery_recovery() {
+    Pet pet;
+    PersonalityEngine engine(pet);
+    pet.adjustEnergy(-59);
+    engine.handle({EventType::SOUND_DETECTED, 0});
+    TEST_ASSERT_TRUE(pet.mood() == Mood::SURPRISED);
+    pet.adjustEnergy(-1);
+    TEST_ASSERT_TRUE(pet.mood() == Mood::SLEEPY);
+    engine.handle({EventType::LOW_BATTERY, 1});
+    engine.handle({EventType::BATTERY_RECOVERED, 2});
+    TEST_ASSERT_EQUAL_UINT8(20, pet.energy());
+    TEST_ASSERT_TRUE(pet.mood() == Mood::SLEEPY);
+    pet.adjustEnergy(1);
+    TEST_ASSERT_TRUE(pet.mood() == Mood::SURPRISED);
+    engine.handle({EventType::LOW_BATTERY, 3});
+    pet.adjustEnergy(100);
+    TEST_ASSERT_EQUAL_UINT8(100, pet.energy());
+    TEST_ASSERT_TRUE(pet.mood() == Mood::SLEEPY);
+    engine.handle({EventType::BATTERY_RECOVERED, 1500});
+    TEST_ASSERT_TRUE(pet.mood() == Mood::IDLE);
+}
+
+void test_all_level_values_and_mood_priorities() {
+    for (int level = 0; level <= 100; ++level) {
+        Pet pet;
+        pet.adjustHappiness(level - pet.happiness());
+        TEST_ASSERT_EQUAL_UINT8(level, pet.happiness());
+        const Mood base = level <= 30 ? Mood::SAD : level >= 75 ? Mood::HAPPY : Mood::IDLE;
+        TEST_ASSERT_TRUE(pet.mood() == base);
+        pet.adjustAffection(level - pet.affection());
+        TEST_ASSERT_EQUAL_UINT8(level, pet.affection());
+        TEST_ASSERT_TRUE(pet.mood() == (level >= 80 ? Mood::AFFECTION : base));
+        pet.adjustEnergy(level - pet.energy());
+        TEST_ASSERT_EQUAL_UINT8(level, pet.energy());
+        pet.setSurprised(true);
+        TEST_ASSERT_TRUE(pet.mood() == (level <= 20 ? Mood::SLEEPY : Mood::SURPRISED));
+        pet.setLowBattery(true);
+        TEST_ASSERT_TRUE(pet.mood() == Mood::SLEEPY);
+    }
+}
+
+void test_long_touch_frame_progression_at_every_millisecond() {
+    Pet pet;
+    PersonalityEngine engine(pet);
+    engine.handle({EventType::TOUCH_START, 0});
+    auto previous = engine.touchFrame();
+    for (unsigned t = 1; t <= 2000; ++t) {
+        engine.update(t);
+        const auto frame = engine.touchFrame();
+        TEST_ASSERT_TRUE(frame.eyeOpen >= 0 && frame.eyeOpen <= previous.eyeOpen);
+        TEST_ASSERT_TRUE(frame.smile >= previous.smile && frame.smile <= 1);
+        TEST_ASSERT_TRUE(frame.heartRise >= previous.heartRise && frame.heartRise <= 1);
+        TEST_ASSERT_EQUAL_FLOAT(t < 800 ? 0 : 1, frame.hearts);
+        if (t == 349) TEST_ASSERT_TRUE(frame.eyeOpen > 0);
+        if (t == 350) TEST_ASSERT_EQUAL_FLOAT(0, frame.eyeOpen);
+        previous = frame;
+    }
+    TEST_ASSERT_EQUAL_FLOAT(1, previous.heartRise);
+    engine.handle({EventType::TOUCH_END, 2000});
+    for (unsigned t = 1; t <= 3000; ++t) {
+        engine.update(2000 + t);
+        const auto frame = engine.touchFrame();
+        TEST_ASSERT_TRUE(frame.eyeOpen >= previous.eyeOpen && frame.eyeOpen <= 1);
+        TEST_ASSERT_TRUE(frame.smile <= previous.smile && frame.smile >= 0);
+        TEST_ASSERT_TRUE(frame.hearts <= previous.hearts && frame.hearts >= 0);
+        TEST_ASSERT_TRUE((frame.hearts > 0) == (t < 650));
+        TEST_ASSERT_TRUE((frame.expression == Mood::AFFECTION) == (t < 650));
+        TEST_ASSERT_TRUE((frame.eyeOpen < 1) == (t < 1000));
+        TEST_ASSERT_TRUE((frame.smile > 0) == (t < 3000));
+        previous = frame;
+    }
+    TEST_ASSERT_EQUAL_UINT32(1, pet.interactionCount());
+}
+
+void test_face_and_touch_overlap_in_both_release_orders() {
+    for (int faceFirst = 0; faceFirst <= 1; ++faceFirst) {
+        Pet pet;
+        PersonalityEngine engine(pet);
+        engine.handle({EventType::FACE_DETECTED, 0});
+        engine.handle({EventType::TOUCH_START, 100});
+        engine.handle({faceFirst ? EventType::FACE_LOST : EventType::TOUCH_END, 900});
+        engine.update(60900);
+        TEST_ASSERT_EQUAL_UINT32(0, engine.inactiveMs());
+        engine.handle({faceFirst ? EventType::TOUCH_END : EventType::FACE_LOST, 60900});
+        engine.update(120899);
+        TEST_ASSERT_EQUAL_UINT8(95, pet.happiness());
+        engine.update(120900);
+        TEST_ASSERT_EQUAL_UINT8(90, pet.happiness());
+        TEST_ASSERT_EQUAL_UINT32(2, pet.interactionCount());
+    }
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_millisecond_counter_wraps_at_32_bits);
@@ -311,5 +425,11 @@ int main() {
     RUN_TEST(test_touch_expression_and_three_second_return);
     RUN_TEST(test_short_release_and_retouch_across_wrap);
     RUN_TEST(test_higher_priority_moods_hide_touch_without_pausing_it);
+    RUN_TEST(test_touch_timer_with_large_update_after_partial_hold);
+    RUN_TEST(test_sound_timer_with_large_update_after_partial_reaction);
+    RUN_TEST(test_energy_threshold_and_independent_battery_recovery);
+    RUN_TEST(test_all_level_values_and_mood_priorities);
+    RUN_TEST(test_long_touch_frame_progression_at_every_millisecond);
+    RUN_TEST(test_face_and_touch_overlap_in_both_release_orders);
     return UNITY_END();
 }

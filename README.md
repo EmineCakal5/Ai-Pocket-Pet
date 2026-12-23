@@ -1,6 +1,42 @@
 # AI-Pocket-Pet
 
-ESP32-S3 tabanlı dijital evcil hayvan için Phase 2 kişilik motoru. `Pet` modeli mutluluk, enerji ve sevgiyi 0–100 aralığında tutar. `PersonalityEngine` zaman damgalı dokunma, yüz, ses ve batarya olaylarını işler. Arduino giriş kodu henüz motoru veya çevre birimlerini çalıştırmaz.
+Phase 3 ile Mimo'yu kart bağlamadan terminalde deneyebilirsin. Simülatör ve ESP32-S3 aynı C++ kaynaklarını derler. Arduino giriş kodu henüz motoru veya çevre birimlerini çalıştırmaz.
+
+## Mimo'yu başlat
+
+VS Code'da proje kökünden PowerShell komutunu çalıştır. Ubuntu WSL içinde Bash ve G++ yeterlidir. Linux'ta doğrudan `bash simulator/run.sh` kullan.
+
+```powershell
+wsl.exe -d Ubuntu --exec bash simulator/run.sh
+```
+
+Komutları tek tek gir. Yazarken zaman durur. Aşağıdaki örnekte uzun dokunmanın sonunda ifade AFFECTION olur. Bırakınca gözler yarıya kadar açılır ve son adımda geçici gülümseme kaybolur.
+
+```text
+press
+wait 800ms
+release
+wait 500ms
+wait 2500ms
+```
+
+| Komut | Etkisi |
+| --- | --- |
+| `touch` / `long` | 200 ms / 800 ms dokunur ve otomatik bırakır. |
+| `press` / `release` | Dokunmayı başlatır / bitirir. Araya `wait` ekleyerek süreyi sen belirlersin. |
+| `face` / `lost` | Yüzün görünmesini / kaybolmasını bildirir. |
+| `sound` | 1500 ms süren ses tepkisini başlatır. |
+| `battery 20` | Pil seviyesini 0–100 arasında ayarlar. Simülatörde %20 ve altı düşük pil sayılır. |
+| `wait 2` / `wait 350ms` | Tam sayı olarak saniye / milisaniye ilerler. |
+| `status` / `help` / `quit` | Durumu gösterir / komutları listeler / çıkar. |
+
+Her açılışta yeni oturum başlar. Dokunma efekti satırı göz, gülümseme ve kalpler için geçici animasyon değerlerini gösterir. Simülatörü bir kez derledikten sonra terminal testlerini Ubuntu'daki Python 3 ile çalıştırabilirsin.
+
+```powershell
+wsl.exe -d Ubuntu --exec python3 test/check_simulator.py -v
+```
+
+## Ortak C++ motoru
 
 ```cpp
 // Drive the same engine without sensors or real-time waits.

@@ -10,6 +10,13 @@ constexpr int longTouchJoy = 20;
 constexpr int shortTouchBond = 5;
 constexpr int longTouchBond = 15;
 constexpr int faceJoy = 15;
+
+// Only the interval since the last update must fit in the hardware clock.
+bool expired(std::uint32_t& remaining, std::uint32_t elapsed) {
+    if (remaining == 0) return false;
+    remaining = elapsed >= remaining ? 0 : remaining - elapsed;
+    return remaining == 0;
+}
 }  // namespace
 
 PersonalityEngine::PersonalityEngine(Pet& pet, std::uint32_t startMs)
@@ -21,22 +28,12 @@ void PersonalityEngine::rewardTouch(bool longTouch) {
     pet_.recordInteraction();
 }
 
-void PersonalityEngine::updateTouch(std::uint32_t nowMs) {
-    if (touching_ && !longTouchHandled_ && nowMs - touchStartMs_ >= TouchAnimation::longTouchMs) {
-        rewardTouch(true);
-        longTouchHandled_ = true;
-    }
-}
-
 void PersonalityEngine::update(std::uint32_t nowMs) {
     const std::uint32_t elapsed = nowMs - lastUpdateMs_;
     lastUpdateMs_ = nowMs;
     animation_.advance(elapsed);
-    updateTouch(nowMs);
-    if (reactingToSound_ && nowMs - soundStartMs_ >= surpriseMs) {
-        reactingToSound_ = false;
-        pet_.setSurprised(false);
-    }
+    if (expired(untilLongTouchMs_, elapsed)) rewardTouch(true);
+    if (expired(surpriseRemainingMs_, elapsed)) pet_.setSurprised(false);
 
     if (touching_ || facePresent_) return;
 
@@ -55,14 +52,14 @@ void PersonalityEngine::handle(Event event) {
             if (!touching_) {
                 touching_ = true;
                 animation_.start();
-                longTouchHandled_ = false;
-                touchStartMs_ = event.atMs;
+                untilLongTouchMs_ = TouchAnimation::longTouchMs;
                 inactiveMs_ = 0;
             }
             break;
         case EventType::TOUCH_END:
             animation_.release();
-            if (touching_ && !longTouchHandled_) rewardTouch(false);
+            if (untilLongTouchMs_ > 0) rewardTouch(false);
+            untilLongTouchMs_ = 0;
             touching_ = false;
             break;
         case EventType::LONG_TOUCH:
@@ -80,8 +77,7 @@ void PersonalityEngine::handle(Event event) {
             facePresent_ = false;
             break;
         case EventType::SOUND_DETECTED:
-            soundStartMs_ = event.atMs;
-            reactingToSound_ = true;
+            surpriseRemainingMs_ = surpriseMs;
             pet_.setSurprised(true);
             break;
         case EventType::LOW_BATTERY:

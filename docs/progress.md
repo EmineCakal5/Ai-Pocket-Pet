@@ -10,13 +10,13 @@
 | --- | --- |
 | 0 ve 1 | Başlangıç altyapısı ve karakter çekirdeği tamamlandı. Commit'ler aşağıda. |
 | 2 | Kişilik ve etkileşim yazılımı, dokunma animasyonu ve proje hafızası kuralları tamamlandı. |
-| 3 | Terminal simülatörü başlamadı. Kullanıcı onayı bekleniyor. |
+| 3 | Tamamlandı. Manuel denemeler ve kapsamlı kapanış testleri geçti. İki zamanlayıcı hatası düzeltildi. |
 | 4 | Yalnızca dokunma ifadesi ve SVG önizlemesi erkenden geliştirildi. Genel animasyon motoru, göz kırpma ve ekran çizimi bekliyor. |
 | 5–8 | Başlamadı. [Yol haritası](roadmap.md) geçerli. |
 
-**Son doğrulama.** Önceki geliştirme çalışmasında Ubuntu WSL'de 18/18 Unity testi ve 2/2 Python testi geçti. ESP32-S3 derlemesi başarılı oldu. Windows native çalıştırmada WinError 4551 sürüyor. Tarayıcıda görsel kontrol yapılmadı. 16 MB Flash ve 8 MB Octal PSRAM hedef profilidir. Kesin kart şeması ve [yedi fiziksel test](hardware.md) bekleniyor. GPIO atanmadı.
+**Son doğrulama.** 37 farklı otomatik test geçti. Aynı 24 Unity testi Windows ve Ubuntu WSL'de, 11 terminal senaryosu WSL'de ve 2 yapılandırma testi Windows'ta çalıştı. ESP32-S3 derlemesi başarılı oldu. Önceki WinError 4551 bu çalıştırmada görülmedi. Tarayıcıda görsel kontrol yapılmadı. 16 MB Flash ve 8 MB Octal PSRAM hedef profilidir. Kesin kart şeması ve [yedi fiziksel test](hardware.md) bekleniyor. GPIO atanmadı.
 
-**Devam noktası.** Aktif geliştirme aşaması yok. Onaydan sonra Phase 3'te terminal komutlarını aynı `PersonalityEngine` örneğine bağla. Kısa ve uzun dokunma, bırakma, yüz, ses, batarya seviyesi ve sanal zaman komutlarını ekle. Durum ve ifade çıktısını test et. Batarya yüzdesinin düşük batarya olayına dönüşeceği eşik henüz belirlenmedi.
+**Devam noktası.** Phase 4 için kullanıcı onayını bekle. Mevcut `TouchFrame` çıktısını koruyarak altı ruh hali için yüz geometrisi, otomatik göz kırpma, yumuşak geçişler, ayarlanabilir çözünürlük ve donanımdan bağımsız çizim arayüzü geliştir.
 
 **Kayıt düzeni.** Kök [AGENTS.md](../AGENTS.md) yeni sohbetlerde bu dosyanın önce okunmasını ve her aşama sonunda güncellenmesini zorunlu kılar. Bu belge düzenlemesinde kaynak kod değişmedi. Aşağıdaki sonuçlar ilgili aşamanın tarihsel kaydıdır.
 
@@ -83,4 +83,42 @@ Geçici göz, gülümseme ve kalp animasyonu eklendi. [Önizleme](touch-preview.
 
 Üç yeni testle Ubuntu WSL'de 18/18 Unity testi geçti. İki Python testi ve ESP32-S3 derlemesi başarılı. Windows native çalıştırma engeli (4551) sürüyor.
 
-Phase 2 commit mesajı — `feat: handle timed pet interactions and animate touch reactions`
+Phase 2 commit'i — `efcbac4`
+
+## 23 Aralık 2026 · Phase 3
+
+`simulator/main.cpp` komutları olaylara ve sanal zaman adımlarına çevirir. Tek karakter ve tek motor kullanarak davranış kurallarının kopyalanmasını önler. Ruh hali ve geçici ifade ayrı gösterilir. %20 düşük pil eşiği yalnızca simülatörde kullanılır. Oturumlar kalıcı değildir.
+
+`simulator/run.sh` Ubuntu WSL'de C++11 ile derler ve çalıştırır. `.gitattributes` Windows'ta betiğin LF satır sonlarını korur. `test/check_simulator.py` derlenmiş programa komut gönderip çıktıları denetler. `README.md`, `docs/architecture.md` ve `docs/progress.md` kullanım, veri akışı ve sonuçlar için güncellendi.
+
+| Denetim | Beklenen | Gerçekleşen |
+| --- | --- | --- |
+| Terminal oturumu | 800 ms basılı tutma bir etkileşim üretir. Bırakmadan 3 saniye sonra efekt biter. | AFFECTION ifadesi HAPPY durumuna döndü. Sayaç 1 kaldı. |
+| Ubuntu WSL, Python 3 | Dokunma, bırakma, yüz, ses, pil, hatalı giriş ve saat taşması | 6 senaryo geçti. |
+| Ubuntu WSL, Unity | Mevcut çekirdek ve animasyon testleri | 18 geçti, 0 başarısız, 0 atlandı. |
+| Windows, Python | Bellek ve bölüm tablosu korunur. | 2 test geçti. |
+| PlatformIO ESP32-S3 | Ayrı terminal giriş noktası kart derlemesini etkilemez. | Derleme başarılı. Karta yükleme yapılmadı. |
+
+Simülatör PowerShell'de `wsl.exe -d Ubuntu --exec bash simulator/run.sh` ile açılır. Sonraki aşama kullanıcı onayıyla genel animasyon motorudur.
+
+### Phase 3 kapanış kontrolü · 23 Aralık 2026
+
+Kullanıcı temel manuel denemelerin geçtiğini bildirdi. Ek testlerde ilk WSL çalıştırması 24 Unity testinden ikisinde hata verdi. Olaydan 500 ms sonra bir güncelleme, ardından 4.294.967.295 ms sonra bir güncelleme yapıldığında 32 bit saat 499 değerine dönüyordu. Motor uzun dokunuşu saymıyor, süresi dolan şaşkınlığı sonlandırmıyordu.
+
+`include/engines/PersonalityEngine.hpp` ve `src/engines/PersonalityEngine.cpp` artık iki zamanlayıcı için kalan süreyi son güncellemeden beri geçen süreyle azaltıyor. `simulator/main.cpp` içinde bu sorunları gizleyen adım bölme kaldırıldı. Eşikler ve ödüller korundu. `docs/architecture.md` zaman varsayımını ve düşük pil önceliğini açıklıyor.
+
+| Kontrol | Beklenti ve gerçekleşen sonuç | Durum |
+| --- | --- | --- |
+| Unity, Ubuntu WSL | Düzeltme öncesi 22/24, sonrasında 24/24 | PASS |
+| Unity, Windows PlatformIO native | Aynı 24 testin tamamı geçti | PASS |
+| Terminal, Ubuntu WSL | 11/11 senaryo geçti | PASS |
+| Windows yapılandırma testleri | Bellek profili ve Flash bölümleri 2/2 | PASS |
+| ESP32-S3 | Firmware imajı derlendi. Karta yazılmadı. | PASS |
+
+`test/test_native/test_main.cpp` altı yeni kalıcı test içerir. Yüz ve dokunmanın iki bitiş sırası, 5000 milisaniyelik animasyonun her adımı, seviye sınırları, pil ile enerji önceliği ve iki zamanlayıcının taşması denetlendi. `test/check_simulator.py` beş yeni senaryo ve genişletilmiş geçersiz girdi kontrolleri içerir. Pil yüzdeleri iki yönde 0–100 arasında denendi. Geçersiz komutlar bekleyen dokunuşu ve saati değiştirmedi.
+
+Enerji 0–100 arasında kalır. Enerji 20 veya altındayken pil toparlansa da SLEEPY devam eder. Zamanla otomatik enerji tüketimi ya da yenilenmesi tanımlı değildir. Fiziksel güç yönetimi bu aşamanın dışında. Windows native test çıktıları ve WSL test ikilisi ile Unity nesne dosyası temizlendi. Kalıcı test kaynakları ve simülatör korundu.
+
+Phase 3 tamamlandı. Phase 4 için onay bekleniyor.
+
+Önerilen commit mesajı — `feat: add terminal pet simulator and fix timer wraparound`

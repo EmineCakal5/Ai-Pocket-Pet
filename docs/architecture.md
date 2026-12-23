@@ -17,7 +17,7 @@
 
 | Öncelik | Koşul | Sonuç |
 | --- | --- | --- |
-| 1 | Enerji ≤ 20 | SLEEPY |
+| 1 | Düşük batarya veya enerji ≤ 20 | SLEEPY |
 | 2 | `setSurprised(true)` etkin | SURPRISED |
 | 3 | Mutluluk ≤ 30 | SAD |
 | 4 | Sevgi ≥ 80 | AFFECTION |
@@ -52,6 +52,16 @@ Gözler başlangıçta %75 açık kalır ve 350 ms içinde kapanırken gülümse
 
 SLEEPY ve SURPRISED dokunma efektini gizlerken zaman ilerlemeye devam eder. Animasyon kişilik değerlerini değiştirmez. SVG örneği uzun dokunuşu gösterir. Fiziksel ekran sürücüsü henüz eklenmedi.
 
+## Phase 3 · Terminal simülatörü
+
+`simulator/run.sh` ortak çekirdeği ve motorları `simulator/main.cpp` ile derler. Çıktı `.pio/build/simulator/mimo` olur. Simülatörün giriş noktası `src/` dışında kaldığından Arduino ve Unity giriş noktalarıyla çakışmaz.
+
+Bir oturum bir `Pet` ve ona bağlı bir `PersonalityEngine` kullanır. `command()` geçerli girdiyi `send()` üzerinden zaman damgalı olaya çevirir. `advance()` sanal zamanı ilerletip `update()` çağırır. `status()` hem `pet_.mood()` hem de `engine_.touchFrame()` değerlerini okur. Dokunma ödülleri ve ruh hali öncelikleri motorun sorumluluğundadır.
+
+Terminal geçen toplam süreyi 64 bit tutar. Motor aynı sayacın alt 32 bitini görür. Tek komut en fazla 4.294.967.295 ms ilerler. Motor her güncellemede uzun dokunma ve şaşkınlık için kalan süreyi geçen süre kadar azaltır. Sayaç sıfıra döndüğünde de süreler doğru işlenir. Ardışık güncellemeler arasındaki süre 2³² ms'den kısa olmalıdır. Hatalı komut saati veya karakteri değiştirmez.
+
+Pil yüzdesi oturum başında 100'dür. %20 ve altı LOW_BATTERY, üstü BATTERY_RECOVERED üretir. Bu eşik yalnızca terminal senaryolarını denemek içindir. Batarya ölçümü ve güç yönetimi ileride ayrı doğrulanacaktır.
+
 ## Hedef profili
 
 [PlatformIO kart profili](https://github.com/platformio/platform-espressif32/blob/v6.12.0/boards/esp32-s3-devkitc-1.json) varsayılan olarak 8 MB Flash ve PSRAM'siz N8 içindir. Aynı S3 işlemcisinin araç zincirini kullanmak için bu profili temel aldık. Derleme çıktısında profil adı N8 olarak kalabilir.
@@ -82,6 +92,6 @@ SLEEPY ve SURPRISED dokunma efektini gizlerken zaman ilerlemeye devam eder. Anim
 
 ## Sonraki aşamaların sınırları
 
-Planlanan akış **sensör veya terminal → zaman damgalı olay → kişilik motoru → Pet durumu → animasyon motoru → çizim arayüzü** şeklindedir. Simülatör saati dışarıdan ilerletecek. Çekirdek GPIO, Arduino, ekran ve depolama başlıklarını içermeyecek. Süreler işaretsiz sayaç farkıyla hesaplanacak.
+Planlanan akış **sensör veya terminal → zaman damgalı olay → kişilik motoru → Pet durumu → animasyon motoru → çizim arayüzü** şeklindedir. Simülatör saati dışarıdan ilerletir. Çekirdek GPIO, Arduino, ekran ve depolama başlıklarından bağımsızdır. Süreler işaretsiz sayaç farkıyla hesaplanır.
 
 Henüz TFT_eSPI, ESP-DL veya ayrı FreeRTOS görevleri yok. İlgili aşamada sürüm, bellek ve sürücü uyumluluğunu test etmeden bağımlılık ekleme.

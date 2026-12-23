@@ -15,16 +15,13 @@ public:
 
 private:
     void rewardTouch(bool longTouch);
-    void updateTouch(std::uint32_t nowMs);
 
     Pet& pet_;
     TouchAnimation animation_;
     std::uint32_t lastUpdateMs_;
     std::uint32_t inactiveMs_ = 0;
-    std::uint32_t touchStartMs_ = 0;
-    std::uint32_t soundStartMs_ = 0;
+    std::uint32_t untilLongTouchMs_ = 0;
+    std::uint32_t surpriseRemainingMs_ = 0;
     bool touching_ = false;
-    bool longTouchHandled_ = false;
     bool facePresent_ = false;
-    bool reactingToSound_ = false;
 };
