@@ -34,7 +34,7 @@ void Pet::recordInteraction() {
 }
 
 Mood Pet::mood() const {
-    if (energy_ <= sleepyEnergy) return Mood::SLEEPY;
+    if (lowBattery_ || energy_ <= sleepyEnergy) return Mood::SLEEPY;
     if (surprised_) return Mood::SURPRISED;
     if (happiness_ <= sadHappiness) return Mood::SAD;
     if (affection_ >= highAffection) return Mood::AFFECTION;

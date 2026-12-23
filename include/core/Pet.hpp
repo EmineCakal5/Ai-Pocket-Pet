@@ -17,6 +17,7 @@ public:
     void adjustAffection(int delta);
     void recordInteraction();
     void setSurprised(bool active) { surprised_ = active; }
+    void setLowBattery(bool low) { lowBattery_ = low; }
 
 private:
     std::uint32_t interactionCount_ = 0;
@@ -24,4 +25,5 @@ private:
     std::uint8_t energy_ = 80;
     std::uint8_t affection_ = 30;
     bool surprised_ = false;
+    bool lowBattery_ = false;
 };

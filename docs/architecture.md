@@ -26,6 +26,32 @@
 
 Örneğin enerji 20 iken şaşkınlık gizlenir. Enerji 21 olunca hâlâ etkinse yeniden görünür. `setSurprised(false)` çağrısı şaşkınlığı sona erdirir. Otomatik süre yönetimi ve olay işleme Phase 2 kapsamındadır.
 
+## Phase 2 · Kişilik ve etkileşim
+
+`include/core/Event.hpp` olay türü ve 32 bit milisaniye zaman damgasını tanımlar. `include/engines/PersonalityEngine.hpp` bir `Pet` referansı ile süreleri ve etkin durumları saklar. Karakter motordan daha uzun süre yaşamalıdır.
+
+`src/engines/PersonalityEngine.cpp` içinde `handle(event)` önce `update(event.atMs)` ile önceki durumun süresini işler, sonra olayı uygular. Olay gelmediğinde de `update(nowMs)` çağrılır. Başlangıç zamanı varsayılan olarak sıfırdır. Aynı saat kaynağından zaman sırasıyla veri ver. Ardışık çağrılar arasında bir tam sayaç turundan az zaman geçtiğinde işaretsiz çıkarma sıfıra dönüşü doğru hesaplar.
+
+| Olay | İlk davranış ayarları |
+| --- | --- |
+| TOUCH_START, TOUCH_END | 800 ms dolmadan bırakılırsa mutluluk +15, sevgi +5. Başlangıcı olmayan bırakma yok sayılır. |
+| LONG_TOUCH | Basılı süre 800 ms'ye ulaştığında mutluluk +20, sevgi +15. Süreyi motor da kontrol eder. Bildirim ve bırakma aynı dokunuşu tekrar saymaz. |
+| FACE_DETECTED, FACE_LOST | Yüz ilk göründüğünde mutluluk +15. Yeni ödül için önce yüz kaybolmalıdır. |
+| SOUND_DETECTED | Son sesten itibaren 1500 ms şaşkınlık. Ses tek başına ilgi sayılmaz. |
+| LOW_BATTERY, BATTERY_RECOVERED | Düşük batarya yüz ifadesini SLEEPY yapar. Düzelince güncel durum görünür. Karakter enerjisi korunur. |
+
+Bir dokunuş veya yeni yüz gelişi etkileşim sayacını bir artırır. Yüz görünürken veya dokunma sürerken ilgisizlik sıfırdır. İkisi de yoksa geçen her tam dakika mutluluğu 5 azaltır. `inactiveMs()` en fazla 32 bit işaretsiz sayaç sınırına kadar artar.
+
+Aynı zamanlı olaylar çağrı sırasıyla işlenir. Öncelik gösterilen ifadeye uygulanır. Düşük batarya veya düşük enerji, şaşkınlıktan önce gelir. Şaşkınlık da normal seviye kurallarından önce gelir. Bu sırada dokunuşlar işlenir ve ses tepkisinin süresi ilerler.
+
+### Dokunma animasyonu
+
+`TouchAnimation.hpp` içindeki `TouchFrame` geçici ifade, göz açıklığı, gülümseme, kalp görünürlüğü ve yükselme oranını taşır. `TouchAnimation.cpp` bu oranları 0–1 aralığında yumuşak geçişlerle hesaplar. `PersonalityEngine` dokunma başladığında `start()`, bittiğinde `release()`, her güncellemede `advance()` çağırır. Çizim için `touchFrame()` okunur.
+
+Gözler başlangıçta %75 açık kalır ve 350 ms içinde kapanırken gülümseme belirir. 800 ms'de geçici AFFECTION ve kalpler etkinleşir. Bırakıldığında gözler mevcut açıklıktan başlayarak 1 saniyede açılır. Kalpler 650 ms'de kaybolur. Gülümseme 3 saniyede söner ve karakterin o anki ifadesi kalır. Kısa dokunuşta kalp çıkmaz. Yeni dokunuş önceki bırakma animasyonunu sonlandırır.
+
+SLEEPY ve SURPRISED dokunma efektini gizlerken zaman ilerlemeye devam eder. Animasyon kişilik değerlerini değiştirmez. SVG örneği uzun dokunuşu gösterir. Fiziksel ekran sürücüsü henüz eklenmedi.
+
 ## Hedef profili
 
 [PlatformIO kart profili](https://github.com/platformio/platform-espressif32/blob/v6.12.0/boards/esp32-s3-devkitc-1.json) varsayılan olarak 8 MB Flash ve PSRAM'siz N8 içindir. Aynı S3 işlemcisinin araç zincirini kullanmak için bu profili temel aldık. Derleme çıktısında profil adı N8 olarak kalabilir.
