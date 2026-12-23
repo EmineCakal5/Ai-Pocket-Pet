@@ -1,0 +1,5 @@
+# Local tools, build output and editor state
+.venv/
+.pio/
+.vscode/
+__pycache__/
