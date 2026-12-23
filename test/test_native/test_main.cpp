@@ -1,5 +1,7 @@
 // Exercise the shared pet model and host time counter with Unity.
 #include <climits>
+#include <initializer_list>
+#include "engines/AnimationEngine.hpp"
 #include <cstdint>
 #include <unity.h>
 #include "core/Pet.hpp"
@@ -405,6 +407,116 @@ void test_face_and_touch_overlap_in_both_release_orders() {
     }
 }
 
+class CaptureRenderer : public FaceRenderer {
+public:
+    FaceFrame frame{};
+    void draw(const FaceFrame& next) override { frame = next; }
+};
+
+FaceFrame sample(AnimationEngine& engine, std::uint32_t ms, Mood mood) {
+    CaptureRenderer renderer;
+    engine.render(ms, mood, {mood, 1, 0, 0, 0}, renderer);
+    return renderer.frame;
+}
+
+void test_six_distinct_face_poses() {
+    AnimationEngine idle, happy, sad, sleepy, surprised, affection;
+    const auto calm = sample(idle, 0, Mood::IDLE);
+    const auto joy = sample(happy, 0, Mood::HAPPY);
+    const auto down = sample(sad, 0, Mood::SAD);
+    const auto tired = sample(sleepy, 0, Mood::SLEEPY);
+    const auto shock = sample(surprised, 0, Mood::SURPRISED);
+    const auto love = sample(affection, 0, Mood::AFFECTION);
+    TEST_ASSERT_TRUE(joy.mouthCurve > calm.mouthCurve && joy.eyeRadiusY < calm.eyeRadiusY);
+    TEST_ASSERT_TRUE(down.mouthCurve < 0 && down.eyeTilt > 0);
+    TEST_ASSERT_TRUE(tired.eyeRadiusY == 0 && tired.lidArc < 0);
+    TEST_ASSERT_TRUE(shock.eyeRadiusY > calm.eyeRadiusY && shock.mouthOpening > joy.mouthOpening);
+    TEST_ASSERT_TRUE(love.hearts == 1 && love.lidArc > 0 && love.blush > joy.blush);
+}
+
+void test_blink_closes_and_reopens_across_wrap() {
+    AnimationEngine animation;
+    const std::uint32_t start = UINT32_MAX - 3900;
+    const auto initial = sample(animation, start, Mood::IDLE);
+    const auto half = sample(animation, start + 3880, Mood::IDLE);
+    const auto closed = sample(animation, start + 3920, Mood::IDLE);
+    const auto open = sample(animation, start + 4000, Mood::IDLE);
+    TEST_ASSERT_EQUAL_FLOAT(initial.eyeRadiusY / 2, half.eyeRadiusY);
+    TEST_ASSERT_EQUAL_FLOAT(0, closed.eyeRadiusY);
+    TEST_ASSERT_EQUAL_FLOAT(initial.eyeRadiusY, open.eyeRadiusY);
+    TEST_ASSERT_EQUAL_FLOAT(initial.mouthCurve, closed.mouthCurve);
+    TEST_ASSERT_EQUAL_FLOAT(0, sample(animation, start + 7920, Mood::IDLE).eyeRadiusY);
+}
+
+void test_retarget_preserves_intermediate_pose() {
+    AnimationEngine animation;
+    const auto idle = sample(animation, 0, Mood::IDLE);
+    const auto start = sample(animation, 100, Mood::SAD);
+    const auto mid = sample(animation, 260, Mood::SAD);
+    const auto interrupted = sample(animation, 260, Mood::HAPPY);
+    const auto finish = sample(animation, 580, Mood::HAPPY);
+    TEST_ASSERT_EQUAL_FLOAT(idle.mouthCurve, start.mouthCurve);
+    TEST_ASSERT_TRUE(mid.mouthCurve < idle.mouthCurve && mid.mouthCurve > -13);
+    TEST_ASSERT_EQUAL_FLOAT(mid.mouthCurve, interrupted.mouthCurve);
+    TEST_ASSERT_EQUAL_FLOAT(mid.eyeRadiusY, interrupted.eyeRadiusY);
+    TEST_ASSERT_TRUE(finish.mouthCurve > idle.mouthCurve);
+    TEST_ASSERT_EQUAL_FLOAT(finish.mouthCurve, sample(animation, 800, Mood::HAPPY).mouthCurve);
+}
+
+void test_display_scaling_and_round_bounds() {
+    AnimationEngine animation;
+    const auto base = sample(animation, 0, Mood::IDLE);
+    TEST_ASSERT_TRUE(animation.resize(320, 120));
+    const auto wide = sample(animation, 0, Mood::IDLE);
+    TEST_ASSERT_EQUAL_FLOAT(160, wide.centerX);
+    TEST_ASSERT_EQUAL_FLOAT(60, wide.centerY);
+    TEST_ASSERT_EQUAL_FLOAT(base.eyeOffset / 2, wide.eyeOffset);
+    TEST_ASSERT_EQUAL_FLOAT(base.mouthHalfWidth / 2, wide.mouthHalfWidth);
+    TEST_ASSERT_FALSE(animation.resize(0, 240));
+    TEST_ASSERT_EQUAL_FLOAT(wide.scale, sample(animation, 0, Mood::IDLE).scale);
+    TEST_ASSERT_TRUE(animation.resize(480, 640));
+    const auto tall = sample(animation, 0, Mood::IDLE);
+    TEST_ASSERT_EQUAL_FLOAT(2, tall.scale);
+    TEST_ASSERT_EQUAL_FLOAT(320, tall.centerY);
+    for (Mood mood : {Mood::IDLE, Mood::HAPPY, Mood::SAD, Mood::SURPRISED,
+                      Mood::SLEEPY, Mood::AFFECTION}) {
+        AnimationEngine square;
+        const auto f = sample(square, 0, mood);
+        const float dx = f.eyeOffset + f.eyeRadiusX;
+        const float dy = f.centerY - f.eyeY + f.eyeRadiusY;
+        TEST_ASSERT_TRUE(dx*dx + dy*dy < f.centerX*f.centerX);
+        TEST_ASSERT_TRUE(f.mouthY + f.mouthOpening + f.mouthCurve < 240);
+        TEST_ASSERT_TRUE(f.heartY > 0);
+    }
+}
+
+void test_real_touch_drives_face_without_changing_scores() {
+    Pet pet;
+    PersonalityEngine engine(pet);
+    AnimationEngine animation;
+    CaptureRenderer renderer;
+    engine.handle({EventType::TOUCH_START, 0});
+    animation.render(0, pet.mood(), engine.touchFrame(), renderer);
+    TEST_ASSERT_EQUAL_FLOAT(15, renderer.frame.eyeRadiusY);
+    engine.update(800);
+    animation.render(800, pet.mood(), engine.touchFrame(), renderer);
+    const auto held = renderer.frame;
+    TEST_ASSERT_EQUAL_FLOAT(0, held.eyeRadiusY);
+    TEST_ASSERT_EQUAL_FLOAT(1, held.hearts);
+    engine.handle({EventType::TOUCH_END, 900});
+    engine.update(1400);
+    animation.render(1400, pet.mood(), engine.touchFrame(), renderer);
+    TEST_ASSERT_TRUE(renderer.frame.heartY < held.heartY);
+    TEST_ASSERT_TRUE(renderer.frame.eyeRadiusY > 0 && renderer.frame.hearts < 1);
+    engine.update(4000);
+    animation.render(4000, pet.mood(), engine.touchFrame(), renderer);
+    TEST_ASSERT_EQUAL_FLOAT(0, renderer.frame.hearts);
+    TEST_ASSERT_EQUAL_FLOAT(12, renderer.frame.eyeRadiusY);
+    TEST_ASSERT_EQUAL_UINT32(1, pet.interactionCount());
+    TEST_ASSERT_EQUAL_UINT8(80, pet.happiness());
+    TEST_ASSERT_EQUAL_UINT8(45, pet.affection());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_millisecond_counter_wraps_at_32_bits);
@@ -431,5 +543,10 @@ int main() {
     RUN_TEST(test_all_level_values_and_mood_priorities);
     RUN_TEST(test_long_touch_frame_progression_at_every_millisecond);
     RUN_TEST(test_face_and_touch_overlap_in_both_release_orders);
+    RUN_TEST(test_six_distinct_face_poses);
+    RUN_TEST(test_blink_closes_and_reopens_across_wrap);
+    RUN_TEST(test_retarget_preserves_intermediate_pose);
+    RUN_TEST(test_display_scaling_and_round_bounds);
+    RUN_TEST(test_real_touch_drives_face_without_changing_scores);
     return UNITY_END();
 }

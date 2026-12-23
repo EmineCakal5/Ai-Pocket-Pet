@@ -1,6 +1,22 @@
 # AI-Pocket-Pet
 
-Phase 3 ile Mimo'yu kart bağlamadan terminalde deneyebilirsin. Simülatör ve ESP32-S3 aynı C++ kaynaklarını derler. Arduino giriş kodu henüz motoru veya çevre birimlerini çalıştırmaz.
+Mimo'yu kart bağlamadan terminalde deneyebilir ve altı ruh halini tarayıcıda izleyebilirsin. Simülatör ve ESP32-S3 aynı C++ kaynaklarını derler. Arduino giriş kodu henüz motoru veya çevre birimlerini çalıştırmaz.
+
+## Yüz animasyonları
+
+[Mimo’nun önizlemesini](docs/face-preview.html) bilgisayarında Chrome veya Edge ile aç. Proje kökünde PowerShell üzerinden de açabilirsin.
+
+```powershell
+Start-Process .\docs\face-preview.html
+```
+
+Bir ifadeyi seç veya zaman çizgisini sürükle. İfadeyi sabit incelemek için önce **Duraklat**, ardından istediğin ifadeyi seç. **Uzun dokunuş** bölümünde Mimo gözlerini kapatır, kalpler yükselir ve bırakınca gülümseme söner.
+
+Önizleme çevrimdışı çalışır. Aynı klasördeki `face-frames.js` dosyasından C++ motorunun ürettiği kayıtlı kareleri okur. Terminaldeki canlı oturuma bağlı değildir. C++ animasyon kurallarını değiştirdiğinde kareleri proje kökünden yeniden üret.
+
+```powershell
+wsl.exe -d Ubuntu --exec bash -c 'set -e; mkdir -p .pio/build/simulator; g++ -std=c++11 -Wall -Wextra -Werror -Iinclude src/core/*.cpp src/engines/*.cpp simulator/preview.cpp -o .pio/build/simulator/preview; .pio/build/simulator/preview > docs/face-frames.js'
+```
 
 ## Mimo'yu başlat
 

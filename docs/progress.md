@@ -11,12 +11,12 @@
 | 0 ve 1 | Başlangıç altyapısı ve karakter çekirdeği tamamlandı. Commit'ler aşağıda. |
 | 2 | Kişilik ve etkileşim yazılımı, dokunma animasyonu ve proje hafızası kuralları tamamlandı. |
 | 3 | Tamamlandı. Manuel denemeler ve kapsamlı kapanış testleri geçti. İki zamanlayıcı hatası düzeltildi. |
-| 4 | Yalnızca dokunma ifadesi ve SVG önizlemesi erkenden geliştirildi. Genel animasyon motoru, göz kırpma ve ekran çizimi bekliyor. |
+| 4 | Donanımdan bağımsız yüz animasyon motoru, otomatik kırpma, ölçekleme ve tarayıcı önizlemesi tamamlandı. |
 | 5–8 | Başlamadı. [Yol haritası](roadmap.md) geçerli. |
 
-**Son doğrulama.** 37 farklı otomatik test geçti. Aynı 24 Unity testi Windows ve Ubuntu WSL'de, 11 terminal senaryosu WSL'de ve 2 yapılandırma testi Windows'ta çalıştı. ESP32-S3 derlemesi başarılı oldu. Önceki WinError 4551 bu çalıştırmada görülmedi. Tarayıcıda görsel kontrol yapılmadı. 16 MB Flash ve 8 MB Octal PSRAM hedef profilidir. Kesin kart şeması ve [yedi fiziksel test](hardware.md) bekleniyor. GPIO atanmadı.
+**Son doğrulama.** 42 farklı otomatik test geçti. Ubuntu WSL'de 29 Unity testi ve 11 terminal senaryosu, Windows'ta 2 yapılandırma testi geçti. Windows native yürütme WinError 4551 ile engellendi. ESP32-S3 derlemesi başarılı. Chrome'da altı yüz ve uzun dokunma incelendi. 16 MB Flash ve 8 MB Octal PSRAM hedef profilidir. Kesin kart şeması ve [yedi fiziksel test](hardware.md) bekleniyor. GPIO atanmadı.
 
-**Devam noktası.** Phase 4 için kullanıcı onayını bekle. Mevcut `TouchFrame` çıktısını koruyarak altı ruh hali için yüz geometrisi, otomatik göz kırpma, yumuşak geçişler, ayarlanabilir çözünürlük ve donanımdan bağımsız çizim arayüzü geliştir.
+**Devam noktası.** Phase 5 için kullanıcı onayını bekle. Malzemeler hazır ve bağlantılar doğrulanmış olduğunda [donanım günlüğüne](hardware.md) göre testleri ayrı ayrı yürüt. GC9A01 çizim sürücüsünü `FaceRenderer` arayüzüne bağla. TTP223B olaylarını ve gerçek ekrandaki geçişleri sına.
 
 **Kayıt düzeni.** Kök [AGENTS.md](../AGENTS.md) yeni sohbetlerde bu dosyanın önce okunmasını ve her aşama sonunda güncellenmesini zorunlu kılar. Bu belge düzenlemesinde kaynak kod değişmedi. Aşağıdaki sonuçlar ilgili aşamanın tarihsel kaydıdır.
 
@@ -119,6 +119,22 @@ Kullanıcı temel manuel denemelerin geçtiğini bildirdi. Ek testlerde ilk WSL 
 
 Enerji 0–100 arasında kalır. Enerji 20 veya altındayken pil toparlansa da SLEEPY devam eder. Zamanla otomatik enerji tüketimi ya da yenilenmesi tanımlı değildir. Fiziksel güç yönetimi bu aşamanın dışında. Windows native test çıktıları ve WSL test ikilisi ile Unity nesne dosyası temizlendi. Kalıcı test kaynakları ve simülatör korundu.
 
-Phase 3 tamamlandı. Phase 4 için onay bekleniyor.
+Phase 3 tamamlandı. [a60051d](https://github.com/EmineCakal5/Ai-Pocket-Pet/commit/a60051d) commit'i GitHub main ile eşleşti.
 
-Önerilen commit mesajı — `feat: add terminal pet simulator and fix timer wraparound`
+## 23 Aralık 2026 · Phase 4
+
+`include/engines/AnimationEngine.hpp` ve `src/engines/AnimationEngine.cpp` güncel ruh hali ve dokunma değerlerini yüz geometrisine dönüştürür. `include/interfaces/FaceRenderer.hpp` kare verisini ve çizim arayüzünü tanımlar. Kısa kenara göre ölçekleme farklı ekranlarda yüzün oranlarını korur. İlk tasarımda geçiş süresi 320 ms, kırpma aralığı 4 saniye ve kırpma süresi 160 ms seçildi.
+
+`simulator/preview.cpp` örnek kareleri `docs/face-frames.js` dosyasına kaydeder. [Tarayıcı önizlemesi](face-preview.html) bu kaydı oynatır. Canlı terminal oturumuyla bağlantısı yoktur. `test/test_native/test_main.cpp` beş yeni kalıcı test içerir. `README.md` kullanım ve üretim komutlarını, `docs/architecture.md` veri akışını, `docs/progress.md` sonuçları kaydeder.
+
+| Denetim | Beklenen ve gerçekleşen | Durum |
+| --- | --- | --- |
+| Ubuntu WSL Unity | Altı poz, sayaç taşmasında kırpma, kesilen geçiş, çözünürlük ve dokunma dahil 29/29 | PASS |
+| Terminal ve yapılandırma | 11/11 terminal senaryosu, 2/2 bellek testi | PASS |
+| Windows native | Derlendi. İki çalıştırma girişimi WinError 4551 ile engellendi. | Engellendi |
+| PlatformIO ESP32-S3 | AnimationEngine.cpp derlendi ve imaj üretildi. Arduino ana döngüsü henüz çizim yapmıyor. | PASS |
+| Chrome | Altı ifade ve uzun dokunma kontrol edildi. Sevgi ifadesindeki çift göz çizgisi giderilip tekrar kontrol edildi. | PASS |
+
+Phase 4 yazılım kapsamı tamamlandı. Karta yükleme yapılmadı. Gerçek ekran performansı ve donanım bağlantıları doğrulanmadı. Phase 5 başlatılmadı.
+
+Önerilen commit mesajı — `feat: animate six pet expressions with blinking and a browser preview`

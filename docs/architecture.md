@@ -62,6 +62,16 @@ Terminal geçen toplam süreyi 64 bit tutar. Motor aynı sayacın alt 32 bitini 
 
 Pil yüzdesi oturum başında 100'dür. %20 ve altı LOW_BATTERY, üstü BATTERY_RECOVERED üretir. Bu eşik yalnızca terminal senaryolarını denemek içindir. Batarya ölçümü ve güç yönetimi ileride ayrı doğrulanacaktır.
 
+## Phase 4 · Yüz animasyonu
+
+`AnimationEngine::render(nowMs, pet.mood(), engine.touchFrame(), renderer)` her çağrıda tek kare üretir. Önce aynı zaman damgasıyla kişilik motorunu güncelle. Animasyon nesnesini kareler arasında koru. İlk çağrı doğrudan seçilen yüzle başlar. Sonraki ruh hali değişimlerinde motor o anki geometriyi kaydedip hedefe 320 ms içinde geçer. Geçiş eğrisi başlangıçta ve bitişte yavaşlar. Geçiş yarıda kesilirse yeni hareket görünür konumdan başlar.
+
+Bir göz kırpma çevrimi 4000 ms sürer. Son 80 + 80 ms içinde gözler kapanıp açılır. Göz yüksekliği hem kırpma hem dokunma katsayısıyla çarpıldığı için dokunma sırasında kapanan gözler kırpmayla açılmaz. Gülümseme ve kalp değerleri kişilik puanlarını değiştirmeden yüze eklenir.
+
+`FaceFrame` merkez, göz uzaklığı, göz yarıçapları, kapak eğrisi, ağız geometrisi, yanak ve kalp değerlerini taşır. Temel çizim alanı 240×240 birimdir. `resize()` kısa kenarı esas alıp yüzü ortalar. Sıfır boyutu reddeder ve önceki boyutu korur. `FaceRenderer::draw()` bu verileri hedefe çizer. Ortak motor ekran tamponu ayırmaz ve donanım sürücüsü çağırmaz.
+
+`simulator/preview.cpp` ilk 24 saniyede altı ifadeyi sırayla seçer. Son 6 saniyede gerçek kişilik motoruna basma ve bırakma olayları verir. 20 ms aralıklarla örneklenen karelerden yalnızca değişenleri `docs/face-frames.js` içine yazar. `docs/face-preview.html` bu kaydı tarayıcıda çizer. Fiziksel ekran sürücüsü Phase 5 kapsamındadır.
+
 ## Hedef profili
 
 [PlatformIO kart profili](https://github.com/platformio/platform-espressif32/blob/v6.12.0/boards/esp32-s3-devkitc-1.json) varsayılan olarak 8 MB Flash ve PSRAM'siz N8 içindir. Aynı S3 işlemcisinin araç zincirini kullanmak için bu profili temel aldık. Derleme çıktısında profil adı N8 olarak kalabilir.

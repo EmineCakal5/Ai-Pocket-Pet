@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- Offline playback of Mimo's C++ face geometry. -->
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mimo · Yüz animasyonları</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#192f39;background:#f5f3ed;font:16px system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:5vh 24px}
+header,footer,section,.controls{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{border-bottom:1px solid #c9d0c9;padding-bottom:18px;font-weight:650}
+small,time{font:13px monospace;color:#486569}
+section{margin:6vh 0;gap:6%}
+canvas{display:block;width:48%;border-radius:50%;box-shadow:0 18px 32px #1936452b,0 0 0 6px #254054,0 0 0 9px #bac9c5}
+article{flex:1}
+h1{font:600 clamp(32px,4vw,50px) system-ui;margin:0 0 10px;letter-spacing:-.04em}
+p{line-height:1.5;color:#486569;min-height:3em;margin:0 0 22px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-weight:550;padding:11px 14px;border-radius:14px;border:1px solid #c4cec9;background:#fffaf4;color:inherit;cursor:pointer}
+button:hover{border-color:#1a7069}
+button[aria-pressed=true],#play{background:#185d58;color:white;border-color:#185d58}
+nav button:last-child{grid-column:span 2}
+.controls{border-top:1px solid #c9d0c9;padding:22px 0}
+#play{min-width:110px}
+input{min-width:0;flex:1;accent-color:#185d58;cursor:pointer}
+footer{flex-wrap:wrap}
+@media(max-width:660px){main{padding:20px}section{flex-direction:column;margin:28px 0;gap:24px}canvas{width:min(64vw,280px)}article{width:100%}p{min-height:0;margin-bottom:12px}.controls{gap:8px}button{padding:9px}#play{min-width:82px}}
+</style>
+<main>
+<header><span>AI Pocket Pet &nbsp; / &nbsp; Mimo</span><small>240 × 240</small></header>
+<section>
+<canvas width="720" height="720" aria-label="Mimo'nun hareketli yüzü"></canvas>
+<article>
+<small id="tag"></small><h1></h1><p></p>
+<nav aria-label="İfadeler"></nav>
+</article>
+</section>
+<div class="controls">
+<button id="play">Duraklat</button>
+<input id="seek" aria-label="Sanal zaman" type="range" min="0" max="30000" step="20" value="0">
+<time></time>
+</div>
+<footer><small>Animasyon önizlemesi</small><small>C++ · 50 kare/sn</small></footer>
+</main>
+<script src="face-frames.js"></script>
+<script>
+const scenes = [
+  ['IDLE','Sakin','Mimo çevresini izliyor. Arada bir gözlerini kırpıyor.'],
+  ['HAPPY','Mutlu','Gözleri hafifçe kısılıyor ve gülümsemesi genişliyor.'],
+  ['SAD','Üzgün','Gözleri eğiliyor, ağzının iki ucu aşağı iniyor.'],
+  ['SLEEPY','Uykulu','Gözlerini kapatıyor ve küçük bir esneme yapıyor.'],
+  ['SURPRISED','Şaşkın','Gözleri büyüyor ve ağzı yuvarlaklaşıyor.'],
+  ['AFFECTION','Sevgi dolu','Yanakları pembeleşiyor ve küçük kalpler beliriyor.'],
+  ['TOUCH','Uzun dokunuş','Mimo dokunmayla gözlerini kapatıyor. Bırakınca yavaşça açıyor.']
+];
+const select = q => document.querySelector(q);
+const c = select('canvas').getContext('2d');
+const mint = '#a2fff1', pink = '#ff819e';
+function oval(x,y,w,h,color,angle=0){
+  c.beginPath(); c.ellipse(x,y,w,h,angle,0,Math.PI*2); c.fillStyle=color; c.fill();
+}
+function arc(x,y,w,curve,thickness){
+  c.beginPath(); c.moveTo(x-w,y); c.quadraticCurveTo(x,y+curve*2,x+w,y);
+  c.strokeStyle=mint; c.lineCap='round'; c.lineWidth=thickness; c.stroke();
+}
+function draw(f){
+  const [,x,y,s,offset,ey,rx,ry,tilt,lid,my,mw,curve,opening,blush,hearts,hy]=f;
+  c.setTransform(3,0,0,3,0,0);
+  const bg=c.createRadialGradient(x,y-20,0,x,y,126);
+  bg.addColorStop(0,'#233951'); bg.addColorStop(1,'#0b1323');
+  c.fillStyle=bg; c.fillRect(0,0,240,240);
+  for(const side of [-1,1]){
+    const ex=x+side*offset;
+    c.globalAlpha=blush; oval(x+side*59*s,y+23*s,14*s,5*s,pink);
+    const eyeWeight=Math.min(1,ry/(9*s));
+    c.globalAlpha=eyeWeight;
+    oval(ex,ey,rx,ry,mint,side*tilt);
+    c.globalAlpha=eyeWeight*Math.min(1,ry/(12*s));
+    oval(ex-rx*.28,ey-ry*.4,rx*.23,ry*.19,'white');
+    c.globalAlpha=1-eyeWeight;
+    arc(ex,ey+lid*.4,rx,-lid,5*s);
+  }
+  c.globalAlpha=1;
+  const edge=my-curve*.4, bend=curve*4/3, gap=opening*4/3;
+  const inset=mw*Math.min(1,Math.abs(curve)/(10*s))/1.5;
+  c.beginPath(); c.moveTo(x-mw,edge);
+  c.bezierCurveTo(x-mw+inset,edge+bend-gap,x+mw-inset,edge+bend-gap,x+mw,edge);
+  c.bezierCurveTo(x+mw-inset,edge+bend+gap,x-mw+inset,edge+bend+gap,x-mw,edge);
+  c.closePath(); c.lineJoin='round';
+  c.fillStyle=mint; c.fill(); c.lineWidth=4*s; c.strokeStyle=mint; c.stroke();
+  c.globalAlpha=hearts;
+  for(const side of [-1,0,1]){
+    c.save(); c.translate(x+side*35*s,hy+(side?6:-8)*s);
+    c.rotate(side*.24); const size=s*(side ? .72 : 1); c.scale(size,size);
+    c.beginPath(); c.moveTo(0,10); c.bezierCurveTo(-23,-5,-8,-16,0,-7);
+    c.bezierCurveTo(8,-16,23,-5,0,10); c.fillStyle=pink; c.fill(); c.restore();
+  }
+  c.globalAlpha=1;
+}
+const play=select('#play'), seek=select('#seek');
+let ms=0, last=performance.now(), running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const buttons=scenes.map(([key,title],index)=>{
+  const b=document.createElement('button'); b.textContent=title;
+  b.onclick=()=>{ms=index*4000+(running?0:index===6?1800:400); show();};
+  select('nav').append(b); return b;
+});
+function show(){
+  const index=Math.min(6,Math.floor(ms/4000));
+  const [key,title,description]=scenes[index];
+  select('h1').textContent=title; select('p').textContent=description;
+  select('#tag').textContent=index===6 ? (ms<24600?'BEKLEME':ms<26400?'BASILI':'BIRAKILDI') : key;
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  play.textContent=running?'Duraklat':'Oynat';
+  seek.value=ms; select('time').textContent=(ms/1000).toFixed(2)+' sn';
+  draw(frames.findLast(f=>f[0]<=ms));
+}
+play.onclick=()=>{running=!running; last=performance.now(); show();};
+seek.oninput=()=>{running=false; ms=Number(seek.value); show();};
+function tick(now){
+  if(running){ms=(ms+Math.max(0,now-last))%30000; show();}
+  last=now; requestAnimationFrame(tick);
+}
+show(); requestAnimationFrame(tick);
+</script>
+</html>
