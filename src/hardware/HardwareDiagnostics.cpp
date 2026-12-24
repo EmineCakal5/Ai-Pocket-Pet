@@ -1,5 +1,6 @@
 // Measure the ESP32-S3 and verify a small external RAM allocation at boot.
 #include "hardware/HardwareDiagnostics.h"
+#include "hardware/PinManager.h"
 #include <Arduino.h>
 #include <esp_flash.h>
 #include <esp_heap_caps.h>
@@ -96,6 +97,10 @@ void report() {
     }
     const bool ready = cpuOk && checks.flashOk && sizeOk && checks.verified;
     Serial.printf("[INFO] System Status : %s\n", ready ? "READY" : "ERROR");
+    Serial.println(" GPIO CONFIGURATION");
+    Serial.printf("[INFO] Board profile : %s\n", BoardConfig::variant);
+    Serial.printf("[INFO] Assigned GPIOs: %zu (UNASSIGNED)\n", PinManager::assigned(BoardConfig::plan));
+    Serial.println("[NOT RUN] Physical GPIO checks (PCB mapping pending)");
 }
 
 void heartbeat() {

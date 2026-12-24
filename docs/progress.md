@@ -13,11 +13,12 @@
 | 3 | Tamamlandı. Manuel denemeler ve kapsamlı kapanış testleri geçti. İki zamanlayıcı hatası düzeltildi. |
 | 4 | Donanımdan bağımsız yüz animasyon motoru, otomatik kırpma, ölçekleme ve tarayıcı önizlemesi tamamlandı. |
 | 5.1 | İlk firmware karta yüklendi. Bellek, seri çıktı ve yeniden başlatma doğrulandı. |
-| 5.2 ve sonrası | Başlamadı. Kullanıcı onayı bekleniyor. |
+| 5.2 | Merkezi plan, firmware ve 40 etiketin görsel kontrolü tamamlandı. Elektriksel eşleme açık, atanan pin yok. |
+| Sonraki aşama | Başlamadı. Kullanıcı onayı bekleniyor. |
 
-**Son doğrulama.** 43 otomatik test geçti. Windows native yürütme WinError 4551 ile engellendi. Ubuntu WSL Unity 29/29, simülatör 11/11, Windows yapılandırma 3/3. ESP32-S3 v0.2, 16 MiB Flash ve 8 MiB PSRAM [kartta ölçüldü](hardware.md).
+**Son doğrulama.** 53 cihazdan bağımsız test ve bir USB teşhis testi geçti. PlatformIO derleme ve yükleme PASS. Windows native yürütme WinError 4551 ile engellendi. [Fiziksel ölçümler](hardware.md) ve [pin haritası](pinout.md).
 
-**Devam noktası.** Phase 5.1 sonuçlarını kullanıcıyla değerlendir. Phase 5.2 onayını bekle. Kesin şema ve çevre birimleri bekleniyor. GPIO atanmadı.
+**Devam noktası.** Phase 5.2 için PCB revizyonuna uygun şema ve güçsüz kartta süreklilik kontrolü bekleniyor. [Üç fotoğrafın incelemesi](pinout.md) kaydedildi. GPIO atama kilidi korunuyor.
 
 **Kayıt düzeni.** [AGENTS.md](../AGENTS.md) uyarınca eski aşama sonuçları tarihsel olarak korunur.
 
@@ -160,3 +161,23 @@ Windows PowerShell, PlatformIO Core 6.2.0, espressif32 6.12.0, Arduino-ESP32 2.0
 | Güç kesip açma, tüm PSRAM hücreleri ve çevre birimleri | Kapsam dışı | NOT RUN |
 
 Phase 5.1 tamamlandı. Phase 5.2 için kullanıcı değerlendirmesi ve onayı bekleniyor. Kart şeması doğrulanmadan pin seçme.
+
+## 24 Aralık 2026 · Phase 5.2
+
+Phase 5.1 commit'i 011ba60. Emoş'un sensör ve ekran bağlantılarını güvenle planlamak için `include/hardware/BoardConfig.h` kart politikasını ve 33 olası hattı, `include/hardware/PinManager.h` C++11 constexpr denetimlerini tanımlar. İzin listesi boş. Bilinmeyen bağlantılar kapalıdır. Aynı SPI/I2C grubu ve hattı için ayrı sahipler kabul edilebilir. Bu kural fiziksel izin sağlamaz. Dinamik kayıt ve GPIO erişimi yok.
+
+Plan → derleme denetimi → `src/hardware/HardwareDiagnostics.cpp` → USB CDC. Ana döngü, ortak motorlar ve simülatör değişmedi. `test/test_native/test_main.cpp` on yeni mantık testi, `test/check_diagnostics.py` süreli cihaz testi içerir. `README.md` komutları, `docs/architecture.md` denetim akışını, `docs/pinout.md` 40 etiketi ve kaynakları, `docs/hardware.md` ölçümleri, bu dosya aşama durumunu kaydeder.
+
+| Kontrol | Beklenen ve gerçekleşen | Durum |
+|---|---|---|
+| Windows PlatformIO 6.2.0, espressif32 6.12.0, Arduino | İmaj derlendi. 267.409 bayt uygulama alanı ve 18.876 bayt statik RAM | PASS |
+| Windows native | Derlendi, Uygulama Denetimi 4551 ile engelledi. Ayarlar değiştirilmedi. | BLOCKED |
+| Ubuntu WSL C++11 Unity | GPIO 10/10, önceki 29/29, sıfır hata | PASS |
+| Simülatör ve yapılandırma | WSL 11/11, Windows Python 3/3 | PASS |
+| Fabrika yedeği | Yerel dosyanın SHA-256 özeti Phase 5.1 kaydıyla eşleşti | PASS |
+| Onaylı yükleme ve USB testi | COM6, yazılan imaj doğrulandı. 19 saniyelik test 1/1. READY, 0 atama, PSRAM testi, 3 saniyelik heartbeat | PASS |
+| Fotoğraf incelemesi | Sonradan gelen üç görselde 40 etiket eşleşti. Ön yüzde FPC, arkada MicroSD, USB-UART ve USB-OTG baskıları doğrulandı. | PASS |
+| Elektriksel harita | R006814 için revizyonla eşleşen şema bulunamadı. Küçük pin simgeleri tam okunamadı. | BLOCKED |
+| Sinyal sürme, süreklilik ve çevre birimleri | Şema, ekipman ve bağlantılar bekleniyor | NOT RUN |
+
+Yazılım hazır. Kamera modeli, SD protokolü, LED, mikrofon ve UART köprüsü bağlantıları doğrulanmadı. 24 Aralık fotoğraf incelemesi yalnızca docs/pinout.md, docs/hardware.md ve docs/progress.md kayıtlarını güncelledi. Yeni derleme veya yükleme yapılmadı. Önce şema eşlemesi, ardından güç kesilmiş kart üzerinde süreklilik kontrolü gerekiyor. Sonraki aşamaya geçilmedi.

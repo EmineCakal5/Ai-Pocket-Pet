@@ -1,5 +1,13 @@
 # Derleme ve yazılım mimarisi
 
+## Phase 5.2 · GPIO planının denetimi
+
+[BoardConfig.h](../include/hardware/BoardConfig.h) kart kısıtlarını ve planlanan hatları tutar. [PinManager.h](../include/hardware/PinManager.h) Arduino kullanmadan doğrular. Böylece donanım soyutlama katmanı (HAL) ile ortak C++ motorları arasındaki sınır korunur. Buradaki iki başlık yapılandırma içindir. Fiziksel erişimi halen yalnızca HardwareDiagnostics yapar. Simülatör donanım durumuna bağlı değildir.
+
+- `constexpr` işlev sabit girdilerle derleme sırasında değerlendirilebilir. `static_assert(validate(BoardConfig::plan) == Result::Ok, ...)` hatalı sabit planı derlemede durdurur. İkinci denetim doğrulama bitene kadar sıfır atamayı zorunlu kılar. `UNASSIGNED` sinyalin numarası yok demektir. `Unverified` geçerli bir GPIO'nun PCB bağlantısının belirsiz olduğunu gösterir.
+- `check()` tek isteği, `conflict()` iki sahibi, `validate()` tüm planı denetler. Pin çakışması aynı fiziksel hattı uyumsuz işlevlerin istemesidir. Özel CS ve RESET paylaşılmaz. Paylaşılabilir hatlarda farklı sahiplerin protokol, grup, hat, yön ve GPIO eşleşmesi gerekir. Aynı gruptaki tek saat için iki ayrı GPIO da reddedilir. Testlerde çakışmasız bulunan hat için kart izni ayrıca gerekir.
+- Çalışma zamanında `report()` derlenmiş atama sayısını gösterir. `psramFound()` ve tampon deneyi gerçek cihazı sınar. Pin denetleyicisi gerilim, lehim, I2C adresi, SPI zamanlaması veya fiziksel sürekliliği ölçemez. [Etiketler ve doğrulama adımları](pinout.md).
+
 ## Phase 5.1 · Firmware ve teşhis akışı
 
 - PlatformIO Windows'ta Xtensa araç zinciriyle ESP32-S3 için çapraz derleme yapar. Flash'a yazma (flashing) sırasında önyükleyici, bölüm tablosu, OTA başlangıç verisi ve uygulama imajı yazılır. Normal açılışta ROM, Flash'taki önyükleyiciyi başlatır. Önyükleyici uygulama bölümünü seçer ve firmware çalışır.

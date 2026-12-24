@@ -13,6 +13,12 @@ Phase 5.1 firmware'i yüklüyken USB-Serial/JTAG bağlantısını kullan. Aşağ
 
 Monitör 115200 ayarıyla açılır. En az 15 saniye izle ve Ctrl+C ile çık. Her 3 saniyede bir artan uptime ve her 15 saniyede bir tam rapor beklenir. `READY` açılış kontrollerinin geçtiğini gösterir. PSRAM testi yalnızca 4 KiB örnek üzerinde çalışır. `waiting for download` görürsen BOOT'a basmadan RESET'e bir kez bas. Bağlantı kesilirse portları yeniden listele.
 
+Phase 5.2 seri regresyonu için monitörü kapatıp yalnızca bir USB-Serial/JTAG kartı bağlıyken aşağıdaki komutu çalıştır. Test 19 saniye boyunca teşhis, atama sayısı ve heartbeat aralığını kontrol eder. Firmware yüklemez.
+
+```powershell
+.\.venv\Scripts\python.exe test/check_diagnostics.py -v
+```
+
 ## Yüz animasyonları
 
 [Emoş’un önizlemesini](docs/face-preview.html) bilgisayarında Chrome veya Edge ile aç. Proje kökünde PowerShell üzerinden de açabilirsin.
@@ -121,6 +127,7 @@ wsl.exe -d Ubuntu --exec bash -c 'set -e; unity=.pio/libdeps/native/Unity/src; m
 - [Mimari ve bellek düzeni](docs/architecture.md)
 - [Aşama planı](docs/roadmap.md)
 - [Donanım beyanları ve fiziksel testler](docs/hardware.md)
+- [Phase 5.2 pin haritası ve GPIO kısıtları](docs/pinout.md) · Henüz atamaya açık pin yok.
 - [İlerleme ve test sonuçları](docs/progress.md)
 
 `.gitignore` yerel Python ortamını, PlatformIO çıktılarını ve editör ayarlarını Git dışında tutar.

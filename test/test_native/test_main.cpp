@@ -1,6 +1,7 @@
 // Exercise the shared pet model and host time counter with Unity.
 #include <climits>
 #include <initializer_list>
+#include "hardware/PinManager.h"
 #include "engines/AnimationEngine.hpp"
 #include <cstdint>
 #include <unity.h>
@@ -517,8 +518,96 @@ void test_real_touch_drives_face_without_changing_scores() {
     TEST_ASSERT_EQUAL_UINT8(45, pet.affection());
 }
 
+namespace {
+using namespace BoardConfig;
+using namespace PinManager;
+
+void test_gpio_invalid() {
+    for (int pin : {-2, 22, 23, 24, 25, 49, 255}) {
+        TEST_ASSERT_TRUE(check({Owner::Touch, "OUT", Direction::In, pin}) == Result::Invalid);
+    }
+}
+
+void test_gpio_reserved() {
+    for (int pin : {0, 3, 45, 46, 2, 48, 39, 40, 41, 42, 43, 44}) {
+        TEST_ASSERT_TRUE(check({Owner::Display, "CS", Direction::Out, pin}) == Result::Reserved);
+    }
+}
+
+void test_gpio_usb() {
+    for (int pin : {19, 20}) {
+        TEST_ASSERT_TRUE(status(pin) == Status::Usb);
+        TEST_ASSERT_TRUE(check({Owner::Touch, "OUT", Direction::In, pin}) == Result::Reserved);
+    }
+}
+
+void test_gpio_memory() {
+    for (int pin = 26; pin <= 37; ++pin) {
+        TEST_ASSERT_TRUE(status(pin) == Status::Memory);
+        TEST_ASSERT_TRUE(check({Owner::Display, "CS", Direction::Out, pin}) == Result::Reserved);
+    }
+}
+
+void test_gpio_capability() {
+    TEST_ASSERT_TRUE(supports(46, Direction::Out));
+    TEST_ASSERT_TRUE(supports(1, Direction::In));
+    TEST_ASSERT_FALSE(supports(22, Direction::InOut));
+    TEST_ASSERT_TRUE(check({Owner::Display, "SCLK", Direction::In, 4, Bus::Spi, 1, Line::Sclk})
+                     == Result::Unsupported);
+}
+
+// Synthetic numbers below exercise topology only, never physical wiring.
+void test_gpio_duplicate() {
+    const Assignment pins[] = {{Owner::Display, "CS", Direction::Out, 4},
+                               {Owner::MicroSD, "CS", Direction::Out, 4}};
+    TEST_ASSERT_TRUE(validate(pins) == Result::Conflict);
+    TEST_ASSERT_TRUE(conflict(pins[0], pins[0]));
+}
+
+void test_gpio_shared_spi() {
+    const Assignment clk{Owner::Display, "CLK", Direction::Out, 4, Bus::Spi, 1, Line::Sclk};
+    TEST_ASSERT_FALSE(conflict(clk, {Owner::MicroSD, "CLK", Direction::Out, 4, Bus::Spi, 1, Line::Sclk}));
+    TEST_ASSERT_TRUE(conflict(clk, {Owner::MicroSD, "CLK", Direction::Out, 4, Bus::Spi, 2, Line::Sclk}));
+    TEST_ASSERT_TRUE(conflict(clk, {Owner::MicroSD, "CLK", Direction::Out, 5, Bus::Spi, 1, Line::Sclk}));
+    TEST_ASSERT_TRUE(conflict(clk, {Owner::MicroSD, "MOSI", Direction::Out, 4, Bus::Spi, 1, Line::Mosi}));
+}
+
+void test_gpio_shared_i2c() {
+    const Assignment sda{Owner::Display, "SDA", Direction::InOut, 5, Bus::I2c, 0, Line::Sda};
+    TEST_ASSERT_FALSE(conflict(sda, {Owner::Audio, "SDA", Direction::InOut, 5, Bus::I2c, 0, Line::Sda}));
+    TEST_ASSERT_TRUE(conflict(sda, {Owner::Audio, "SCL", Direction::InOut, 5, Bus::I2c, 0, Line::Scl}));
+    TEST_ASSERT_TRUE(conflict(sda, {Owner::Camera, "SCCB", Direction::InOut, 5}));
+}
+
+void test_gpio_unverified() {
+    const Assignment pin{Owner::Touch, "OUT", Direction::In, 4};
+    TEST_ASSERT_TRUE(check(pin) == Result::Unverified);
+    for (int i = 0; i <= 48; ++i) {
+        TEST_ASSERT_FALSE(status(i) == Status::Available);
+    }
+}
+
+void test_gpio_plan() {
+    TEST_ASSERT_TRUE(validate(plan) == Result::Ok);
+    TEST_ASSERT_EQUAL_UINT32(0, assigned(plan));
+    for (const Assignment& a : plan) {
+        TEST_ASSERT_TRUE(check(a) == Result::Unassigned);
+    }
+}
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(test_gpio_invalid);
+    RUN_TEST(test_gpio_reserved);
+    RUN_TEST(test_gpio_usb);
+    RUN_TEST(test_gpio_memory);
+    RUN_TEST(test_gpio_capability);
+    RUN_TEST(test_gpio_duplicate);
+    RUN_TEST(test_gpio_shared_spi);
+    RUN_TEST(test_gpio_shared_i2c);
+    RUN_TEST(test_gpio_unverified);
+    RUN_TEST(test_gpio_plan);
     RUN_TEST(test_millisecond_counter_wraps_at_32_bits);
     RUN_TEST(test_initial_state);
     RUN_TEST(test_levels_saturate_without_overflow);

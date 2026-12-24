@@ -29,9 +29,9 @@ Her satırı bağımsız değerlendir. Test sırasında tarih, kart revizyonu, y
 | 4. Kamera | Sensör kimliğini oku, modeli belirle, kamerayı başlat, kare yakala ve görüntünün açıldığını kontrol et. Çözünürlük ve bayt sayısını kaydet. | Yapılmadı |
 | 5. Mikrofon | I2S örneklerinde sessizlik ve konuşma için RMS ve tepe değerlerini karşılaştır. Sabit veya sürekli kırpılan örnekleri araştır. | Yapılmadı |
 | 6. MicroSD | Boş bir test dosyası oluştur, bilinen veri yaz, kapat, yeniden aç ve baytları karşılaştır. Yalnızca oluşturulan dosyayı temizle. | Yapılmadı |
-| 7. GPIO | Kesin şemayı kart revizyonuyla eşleştir. Çakışma incelemesinden sonra güvenli adayları tek tek ölç ve kullanılabilir pinleri belgele. | Yapılmadı |
+| 7. GPIO | [40 etiket ve koruma kuralları](pinout.md) kaydedildi. Şema ve süreklilik ölçümü bekleniyor. | BLOCKED |
 
-**Kullanılabilir GPIO listesi henüz belirlenmedi.** Çevre birimlerine enerji vermeden veya pin sürmeden önce 7. adımın şema incelemesini tamamla. Flash, PSRAM, kamera, SD, I2S, USB, UART, açılış modu ve hata ayıklama hatlarını kontrol et. Benzer kartların bağlantılarını aktarma. Doğrulanan atamalar ileride yalnızca `include/config/Hardware.hpp` içinde tutulacak.
+**Atamaya açık GPIO yok.** Çevre birimine enerji vermeden önce 7. adımı tamamla. Doğrulanan atamalar için tek kaynak `include/hardware/BoardConfig.h` olacak.
 
 ## 24 Aralık 2026 · Phase 5.1 ölçüm kaydı
 
@@ -50,3 +50,19 @@ esptool 5.7.0 ve USB-Serial/JTAG (303A:1001, bu oturumda COM6) ile kimlik okundu
 [HEARTBEAT] Uptime: 3000 ms
 [HEARTBEAT] Uptime: 6000 ms
 ```
+
+## 24 Aralık 2026 · Phase 5.2
+
+24 Aralık'ta gelen üç fotoğrafta ESP32-S3-N16R8 kapak yazısı, 40 header etiketi, iki Type-C soketi, FPC ve MicroSD yuvası görüldü. Header'lar lehimsiz, kamera ayrı. [Pin tablosunda](pinout.md) fotoğraf, satıcı iddiası, çip özellikleri ve cihaz ölçümleri ayrı işaretlendi. Kart revizyonu, LED, mikrofon, UART köprüsü, SD ve kamera bağlantıları UNVERIFIED. Ön yüzden anten yukarıdayken sol soketin arka baskısı USB-OTG, sağınki USB-UART.
+
+USB kimliğiyle seçilen COM6'ya kullanıcı onayıyla yükleme yapıldı. Arduino teşhisi v0.2, iki çekirdek, 240 MHz, 16 MiB Flash ve 8 MiB PSRAM bildirdi. 4096 bayt okuma/yazma PASS. Serbest dahili heap 370.340, serbest PSRAM 8.386.295 bayt. 115200 ayarında 3000–18000 ms arasında altı heartbeat görüldü. 15000 ms raporundan kesit aşağıda.
+
+```text
+[INFO] System Status : READY
+ GPIO CONFIGURATION
+[INFO] Board profile : ESP32-S3 N16R8
+[INFO] Assigned GPIOs: 0 (UNASSIGNED)
+[NOT RUN] Physical GPIO checks (PCB mapping pending)
+```
+
+READY işlemci ve bellek kapsamındadır. GPIO taraması, sinyal üretimi ve çevre birimi başlatması yapılmadı.
