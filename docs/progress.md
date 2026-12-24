@@ -1,10 +1,10 @@
 # AI-Pocket-Pet proje hafızası
 
-## Güncel durum · 23 Aralık 2026
+## Güncel durum · 24 Aralık 2026
 
 **Amaç.** ESP32-S3 üzerinde fiziksel etkileşimlere tepki veren, çevresini algılayan ve zamanla kalıcı kişilik geliştiren taşınabilir bir dijital evcil hayvan oluşturmak. Gömülü C++, donanım haberleşmesi ve Edge AI konularını aşamalı olarak öğrenmek.
 
-**Mimari.** Zaman damgalı `Event` → `PersonalityEngine` → `Pet` ve `Mood`. Motor, dokunma sırasında `TouchAnimation` üzerinden geçici bir `TouchFrame` üretir. Ortak C++ kodu saati dışarıdan alır. Arduino giriş noktası `src/main.cpp` henüz motoru çağırmaz. [Mimari](architecture.md) ve [çalıştırma komutları](../README.md) ayrıntıları içerir.
+**Mimari.** Simülatörde Event → PersonalityEngine → Pet ve Mood → AnimationEngine → FaceRenderer akışı korunuyor. Kartta Arduino → HardwareDiagnostics → USB CDC seri monitörü çalışıyor. Kişilik motoru henüz karta bağlanmadı.
 
 | Aşama | Durum |
 | --- | --- |
@@ -12,13 +12,14 @@
 | 2 | Kişilik ve etkileşim yazılımı, dokunma animasyonu ve proje hafızası kuralları tamamlandı. |
 | 3 | Tamamlandı. Manuel denemeler ve kapsamlı kapanış testleri geçti. İki zamanlayıcı hatası düzeltildi. |
 | 4 | Donanımdan bağımsız yüz animasyon motoru, otomatik kırpma, ölçekleme ve tarayıcı önizlemesi tamamlandı. |
-| 5–8 | Başlamadı. [Yol haritası](roadmap.md) geçerli. |
+| 5.1 | İlk firmware karta yüklendi. Bellek, seri çıktı ve yeniden başlatma doğrulandı. |
+| 5.2 ve sonrası | Başlamadı. Kullanıcı onayı bekleniyor. |
 
-**Son doğrulama.** 42 farklı otomatik test geçti. Ubuntu WSL'de 29 Unity testi ve 11 terminal senaryosu, Windows'ta 2 yapılandırma testi geçti. Windows native yürütme WinError 4551 ile engellendi. ESP32-S3 derlemesi başarılı. Chrome'da altı yüz ve uzun dokunma incelendi. 16 MB Flash ve 8 MB Octal PSRAM hedef profilidir. Kesin kart şeması ve [yedi fiziksel test](hardware.md) bekleniyor. GPIO atanmadı.
+**Son doğrulama.** 43 otomatik test geçti. Windows native yürütme WinError 4551 ile engellendi. Ubuntu WSL Unity 29/29, simülatör 11/11, Windows yapılandırma 3/3. ESP32-S3 v0.2, 16 MiB Flash ve 8 MiB PSRAM [kartta ölçüldü](hardware.md).
 
-**Devam noktası.** Phase 5 için kullanıcı onayını bekle. Malzemeler hazır ve bağlantılar doğrulanmış olduğunda [donanım günlüğüne](hardware.md) göre testleri ayrı ayrı yürüt. GC9A01 çizim sürücüsünü `FaceRenderer` arayüzüne bağla. TTP223B olaylarını ve gerçek ekrandaki geçişleri sına.
+**Devam noktası.** Phase 5.1 sonuçlarını kullanıcıyla değerlendir. Phase 5.2 onayını bekle. Kesin şema ve çevre birimleri bekleniyor. GPIO atanmadı.
 
-**Kayıt düzeni.** Kök [AGENTS.md](../AGENTS.md) yeni sohbetlerde bu dosyanın önce okunmasını ve her aşama sonunda güncellenmesini zorunlu kılar. Bu belge düzenlemesinde kaynak kod değişmedi. Aşağıdaki sonuçlar ilgili aşamanın tarihsel kaydıdır.
+**Kayıt düzeni.** [AGENTS.md](../AGENTS.md) uyarınca eski aşama sonuçları tarihsel olarak korunur.
 
 ## 23 Aralık 2026 · Phase 0
 
@@ -138,3 +139,24 @@ Phase 3 tamamlandı. [a60051d](https://github.com/EmineCakal5/Ai-Pocket-Pet/comm
 Phase 4 yazılım kapsamı tamamlandı. Karta yükleme yapılmadı. Gerçek ekran performansı ve donanım bağlantıları doğrulanmadı. Phase 5 başlatılmadı.
 
 Önerilen commit mesajı — `feat: animate six pet expressions with blinking and a browser preview`
+
+## 24 Aralık 2026 · Phase 5.1
+
+067747c ile karakterin adı Emoş oldu. Bu aşamada taşınabilir evcil hayvanın kart ve bellek altyapısı doğrulandı. Ortak motorlar ve simülatör değişmedi. `platformio.ini` USB CDC ve monitör ayarlarını içerir, native derlemeyi core ve engines ile sınırlar. `test/check_config.py` seri ayarları ve sabit port bulunmadığını da sınar.
+
+`src/main.cpp` hedef denetimlerini korur ve zamanlamayı yönetir. Yeni `include/hardware/HardwareDiagnostics.h` arayüzü, `src/hardware/HardwareDiagnostics.cpp` ise açılış testi ve raporlamayı içerir. Ölçüm → saklanan test sonuçları → USB CDC akışı sayesinde geç açılan monitör için yeniden tampon ayrılmaz. `README.md` izleme komutlarını, `docs/architecture.md` teknik kararları, `docs/hardware.md` fiziksel ölçümleri, bu dosya aşama sonucunu tutar.
+
+Windows PowerShell, PlatformIO Core 6.2.0, espressif32 6.12.0, Arduino-ESP32 2.0.17, Xtensa GCC 8.4.0 kullanıldı. Kullanıcı onayıyla yüklemeden önce tam yedek alındı. Yerel dosya `%LOCALAPPDATA%\AI-Pocket-Pet\Backups\ESP32S3-20261224-before-phase51.bin`. SHA-256 `D73B6DD5A15E469A30629798664FB6E9E5C0EE30EF2679D75858D97A72B6FB15`.
+
+| Denetim | Beklenen ve gerçekleşen | Durum |
+| --- | --- | --- |
+| Yedek | esptool 5.7.0 verify-flash ile 16.777.216 bayt eşleşti | PASS |
+| Derleme ve yükleme | PlatformIO imajı oluşturdu. USB kimliğiyle COM6 seçildi. esptool 4.9.0 yazılan verileri doğruladı. | PASS |
+| Windows native | Derlendi. Uygulama Denetimi yürütmeyi engelledi (4551). | BLOCKED |
+| Ubuntu WSL ve Windows Python | Unity 29/29, terminal 11/11, yapılandırma 3/3 | PASS |
+| İlk seri deneme | Çıktı alınamadı. RTS denemesinde ROM indirme modunda kaldı. İlk Arduino revizyon çıktısı alt sürümü göstermedi. | FAIL |
+| Son firmware | RTS/DTR pasif, eFuse revizyonu v0.2. 2 çekirdek, 240 MHz, 16 MiB Flash, 8 MiB PSRAM ve 4096 baytlık iki desen testi doğrulandı. | PASS |
+| Watchdog ile yeniden başlatma | 92 ms'de READY, 3000–18000 ms arası 3 saniyede bir heartbeat ve 15000 ms'de tam rapor. Süreli pySerial kaydı kapatıldı. | PASS |
+| Güç kesip açma, tüm PSRAM hücreleri ve çevre birimleri | Kapsam dışı | NOT RUN |
+
+Phase 5.1 tamamlandı. Phase 5.2 için kullanıcı değerlendirmesi ve onayı bekleniyor. Kart şeması doğrulanmadan pin seçme.

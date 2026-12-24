@@ -2,6 +2,17 @@
 
 Emoş'u kart bağlamadan terminalde deneyebilir ve altı ruh halini tarayıcıda izleyebilirsin. Simülatör ve ESP32-S3 aynı C++ kaynaklarını derler. Arduino giriş kodu henüz motoru veya çevre birimlerini çalıştırmaz.
 
+## ESP32-S3 teşhisini izle
+
+Phase 5.1 firmware'i yüklüyken USB-Serial/JTAG bağlantısını kullan. Aşağıdaki komutlar kartı listeler ve seri monitörü açar. Port değişebileceği için tek bir `303A:1001` aygıtı bağlı olsun.
+
+```powershell
+.\.venv\Scripts\python.exe -m platformio device list
+.\.venv\Scripts\python.exe -m platformio device monitor -e esp32s3
+```
+
+Monitör 115200 ayarıyla açılır. En az 15 saniye izle ve Ctrl+C ile çık. Her 3 saniyede bir artan uptime ve her 15 saniyede bir tam rapor beklenir. `READY` açılış kontrollerinin geçtiğini gösterir. PSRAM testi yalnızca 4 KiB örnek üzerinde çalışır. `waiting for download` görürsen BOOT'a basmadan RESET'e bir kez bas. Bağlantı kesilirse portları yeniden listele.
+
 ## Yüz animasyonları
 
 [Emoş’un önizlemesini](docs/face-preview.html) bilgisayarında Chrome veya Edge ile aç. Proje kökünde PowerShell üzerinden de açabilirsin.

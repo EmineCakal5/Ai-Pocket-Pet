@@ -1,10 +1,14 @@
 # Derleme ve yazılım mimarisi
 
-## Phase 0 veri akışı
+## Phase 5.1 · Firmware ve teşhis akışı
 
-- `platformio.ini` ortamı seçer. `esp32s3` ortamında Arduino çalışma zamanı bir kez `setup()` çağırır, ardından `loop()` yinelenir. Şimdilik `yield()` işlemciyi zamanlayıcıya bırakır. Uygulama hiçbir çevre birimini başlatmaz.
+- PlatformIO Windows'ta Xtensa araç zinciriyle ESP32-S3 için çapraz derleme yapar. Flash'a yazma (flashing) sırasında önyükleyici, bölüm tablosu, OTA başlangıç verisi ve uygulama imajı yazılır. Normal açılışta ROM, Flash'taki önyükleyiciyi başlatır. Önyükleyici uygulama bölümünü seçer ve firmware çalışır.
+- Kart profili `ARDUINO_USB_MODE=1` sağlar. `ARDUINO_USB_CDC_ON_BOOT=1` ile Arduino `Serial` çıkışı USB-Serial/JTAG üzerinden bilgisayara seri port olarak sunulur. Monitör açılışında RTS ve DTR pasif tutulur.
+- `setup()` seri çıkışı başlatır. `HardwareDiagnostics::run()` fiziksel Flash kapasitesini imajın kullandığı boyutla ve 16 MiB hedefiyle karşılaştırır. `psramFound()` başarılıysa harici PSRAM kapasitesini okur. `heap_caps_malloc()` için SPIRAM ve 8BIT koşulları, bayt erişimli harici bellek ister. Dahili SRAM'e düşmek yanlış başarı üretirdi.
+- 4096 baytlık tampon iki tamamlayıcı desenle yazılıp okunur. `volatile` gerçek erişimleri korur. Karşılaştırma sonucu ne olursa olsun tampon bırakılır. Bu örnek tüm belleği kapsamaz. `report()` kayıtlı sonuçları ve o andaki serbest alanı bayt olarak verir. 1 KiB = 1024 bayt, 1 MiB = 1024 KiB.
+- `loop()` işaretsiz `millis()` farkıyla 3 saniyede bir heartbeat, 15 saniyede bir rapor yollar. Bekleme döngüsü ve tekrar test tahsisi yoktur. Uptime, 64 bit `esp_timer_get_time()` değerinin mikrosaniyeden milisaniyeye çevrilmesiyle elde edilir.
 - `src/main.cpp` hedef mimariyi, PSRAM derleme bayrağını ve CPU frekansını derleme sırasında denetler. Bu denetimler karttan veri okumaz.
-- `native` ortamı Arduino giriş dosyasını dışarıda bırakır. `test/test_native/test_main.cpp` içindeki `main()` Unity'yi başlatır. Unity her test için `setUp()`, test işlevi ve `tearDown()` çağrılarını sırayla yapar. Çıkış kodu sonucu PlatformIO'ya iletir.
+- `native` ortamı yalnızca core ve engines kaynaklarını Unity testlerine bağlar. Arduino giriş noktası ve hardware kaynakları dışarıda kalır.
 - `test/check_config.py` INI dosyasından bölüm tablosunun yolunu okur. Bellek profilini ve CSV'deki adres aralıklarını sınar. Arduino veya Unity gerektirmez.
 
 ## Phase 1 · Karakter durumu

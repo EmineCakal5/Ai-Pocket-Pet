@@ -14,6 +14,14 @@ FLASH_BYTES = 16 * 1024 * 1024
 
 
 class BuildConfigTest(unittest.TestCase):
+    def test_usb_monitor(self):
+        self.assertIn("-DARDUINO_USB_CDC_ON_BOOT=1", TARGET["build_flags"].split())
+        self.assertEqual(TARGET.getint("monitor_speed"), 115200)
+        self.assertFalse(TARGET.getboolean("monitor_dtr"))
+        self.assertFalse(TARGET.getboolean("monitor_rts"))
+        self.assertNotIn("upload_port", TARGET)
+        self.assertNotIn("monitor_port", TARGET)
+
     def test_memory_profile(self):
         self.assertEqual(TARGET["board_upload.flash_size"], "16MB")
         self.assertEqual(TARGET["board_build.flash_mode"], "qio")
